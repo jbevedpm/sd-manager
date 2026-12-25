@@ -1,8 +1,0 @@
-/* What macOS shows under its question when Muninn first opens a card, a folder in
-   Documents, Desktop or Downloads, or a network drive (decision 59). One sentence each. */
-
-"NSRemovableVolumesUsageDescription" = "Muninn 会读取你的存储卡，并将照片和视频复制到你的硬盘。";
-"NSDocumentsFolderUsageDescription" = "Muninn 会将照片和视频复制到“文稿”中你选择的文件夹，并读取其中已有的内容。";
-"NSDesktopFolderUsageDescription" = "Muninn 会将照片和视频复制到“桌面”上你选择的文件夹，并读取其中已有的内容。";
-"NSDownloadsFolderUsageDescription" = "Muninn 会将照片和视频复制到“下载”中你选择的文件夹，并读取其中已有的内容。";
-"NSNetworkVolumesUsageDescription" = "Muninn 会将照片和视频复制到你选择的网络硬盘，并读取其中已有的内容。";

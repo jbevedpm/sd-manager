@@ -389,6 +389,13 @@ class Server:
                                      str(params.get("month") or ""),
                                      create=bool(params.get("create")), day=day, words=words)
 
+    def do_job_folder(self, engine: Engine, params: dict, rid: Any) -> dict:
+        job, days = params.get("job"), params.get("days") or []
+        undated = params.get("undated") or {}
+        if not isinstance(job, dict) or not isinstance(days, list) or not isinstance(undated, dict):
+            raise BadRequest("job_folder needs a job object, days as a list, undated as an object")
+        return engine.job_folder(job, days, undated)
+
     def do_projects(self, engine: Engine, params: dict, rid: Any) -> dict:
         return engine.projects(str(params.get("folder") or ""))
 

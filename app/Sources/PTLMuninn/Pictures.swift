@@ -42,20 +42,20 @@ struct KindBox: View {
             if let count {
                 HStack(alignment: .center, spacing: 12) {
                     Image(systemName: symbol).font(.system(size: 28, weight: .regular))
-                        .foregroundStyle(Theme.amber).frame(width: 38, alignment: .leading)
+                        .foregroundStyle(Theme.accentText).frame(width: 38, alignment: .leading)
                         .accessibilityHidden(true)
                     Text(count.formatted(.number.locale(L10n.shared.locale)))
-                        .font(.system(size: 44, weight: .bold, design: .rounded))
-                        .foregroundStyle(Theme.amber)
+                        .font(.dpm(size: 44, weight: .bold, design: .rounded))
+                        .foregroundStyle(Theme.accentText)
                         .lineLimit(1).minimumScaleFactor(0.5)
                 }
                 .frame(height: 46)
-                Text(label).font(.system(size: 14, weight: .semibold)).padding(.top, 2)
+                Text(label).font(.dpm(size: 14, weight: .semibold)).padding(.top, 2)
             } else {
                 HStack(spacing: 8) {
-                    Image(systemName: symbol).font(.system(size: 16)).foregroundStyle(Theme.amber)
+                    Image(systemName: symbol).font(.system(size: 16)).foregroundStyle(Theme.accentText)
                         .accessibilityHidden(true)
-                    Text(label).font(.system(size: 14, weight: .semibold))
+                    Text(label).font(.dpm(size: 14, weight: .semibold))
                 }
             }
             if !rows.isEmpty {
@@ -67,10 +67,10 @@ struct KindBox: View {
                                 .foregroundStyle(row.tone).frame(width: 14)
                                 .accessibilityHidden(true)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(rich(row.text)).font(.system(size: 12.5)).foregroundStyle(Theme.muted)
+                                Text(rich(row.text)).font(.dpm(size: 12.5)).foregroundStyle(Theme.muted)
                                     .fixedSize(horizontal: false, vertical: true)
                                 if !row.note.isEmpty {
-                                    Text(row.note).font(.system(size: 11.5))
+                                    Text(row.note).font(.dpm(size: 11.5))
                                         .foregroundStyle(Theme.teal)
                                         .fixedSize(horizontal: false, vertical: true)
                                 }
@@ -83,8 +83,8 @@ struct KindBox: View {
         }
         .padding(.horizontal, 16).padding(.top, 13).padding(.bottom, 12)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(Theme.panel, in: RoundedRectangle(cornerRadius: 14))
-        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Theme.border, lineWidth: 1))
+        .background(Theme.panel, in: Rounded(20))
+        .overlay(Rounded(20).stroke(Theme.border, lineWidth: 1))
     }
 }
 
@@ -110,21 +110,21 @@ struct PictureAnswer<Picture: View>: View {
                 }
                 .frame(height: 40)
                 .accessibilityHidden(true)
-                Text(title).font(.system(size: 17, weight: .bold)).foregroundStyle(Theme.text)
+                Text(title).font(.dpm(size: 17, weight: .bold)).foregroundStyle(Theme.text)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 8)
                 VStack(spacing: 1) {
                     // The first line is the count; a line after it adds to it, smaller.
                     ForEach(Array(numbers.enumerated()), id: \.offset) { n, line in
-                        Text(line).font(.system(size: n == 0 ? 13 : 12, weight: n == 0 ? .bold : .medium))
-                            .foregroundStyle(Theme.amber.opacity(n == 0 ? 1 : 0.8))
+                        Text(line).font(.dpm(size: n == 0 ? 13 : 12, weight: n == 0 ? .bold : .medium))
+                            .foregroundStyle(Theme.accentText.opacity(n == 0 ? 1 : 0.8))
                             .multilineTextAlignment(.center)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 .padding(.top, 5)
-                Text(detail).font(.system(size: 12.5)).foregroundStyle(Theme.muted)
+                Text(detail).font(.dpm(size: 12.5)).foregroundStyle(Theme.muted)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 6)
@@ -151,13 +151,13 @@ struct Journey: View {
             switch from {
             case .older(let symbol):
                 Image(systemName: "clock.arrow.circlepath").font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(Theme.amber)
-                Image(systemName: symbol).font(.system(size: 27)).foregroundStyle(Theme.amber)
+                    .foregroundStyle(Theme.accentText)
+                Image(systemName: symbol).font(.system(size: 27)).foregroundStyle(Theme.accentText)
             case .photo:
-                Image(systemName: "photo").font(.system(size: 27)).foregroundStyle(Theme.amber)
+                Image(systemName: "photo").font(.system(size: 27)).foregroundStyle(Theme.accentText)
             case .pick:
-                Image(systemName: "star.fill").font(.system(size: 14)).foregroundStyle(Theme.amber)
-                Image(systemName: "photo").font(.system(size: 27)).foregroundStyle(Theme.amber)
+                Image(systemName: "star.fill").font(.system(size: 14)).foregroundStyle(Theme.accentText)
+                Image(systemName: "photo").font(.system(size: 27)).foregroundStyle(Theme.accentText)
             }
             switch to {
             case .notFolder:
@@ -167,7 +167,7 @@ struct Journey: View {
             case .folder:
                 Image(systemName: "arrow.right").font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(Theme.teal)
-                Image(systemName: "folder").font(.system(size: 27)).foregroundStyle(Theme.amber)
+                Image(systemName: "folder").font(.system(size: 27)).foregroundStyle(Theme.accentText)
             }
         }
     }
@@ -181,7 +181,7 @@ struct Stars: View {
             Image(systemName: "star.fill").font(.system(size: 34))
             Image(systemName: "star.fill").font(.system(size: 22))
         }
-        .foregroundStyle(Theme.amber)
+        .foregroundStyle(Theme.accentText)
         .accessibilityHidden(true)
     }
 }
@@ -193,9 +193,9 @@ struct KindCount: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            Image(systemName: symbol).font(.system(size: 14)).foregroundStyle(Theme.amber)
+            Image(systemName: symbol).font(.system(size: 14)).foregroundStyle(Theme.accentText)
                 .accessibilityHidden(true)
-            Text(text).font(.system(size: 13.5, weight: .bold)).lineLimit(1)
+            Text(text).font(.dpm(size: 13.5, weight: .bold)).lineLimit(1)
         }
     }
 }
@@ -211,7 +211,7 @@ struct SignLine: View {
             Image(systemName: symbol).font(.system(size: 11.5, weight: .semibold))
                 .foregroundStyle(tone).frame(width: 16)
                 .accessibilityHidden(true)
-            Text(text).font(.system(size: 12.5)).foregroundStyle(Theme.muted)
+            Text(text).font(.dpm(size: 12.5)).foregroundStyle(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -227,7 +227,7 @@ struct Caption: View {
             Image(systemName: symbol).font(.system(size: 12, weight: .semibold))
                 .accessibilityHidden(true)
             Text(text.uppercased(with: L10n.shared.locale))
-                .font(.system(size: 11, weight: .bold)).kerning(0.8)
+                .font(.dpm(size: 11, weight: .bold)).kerning(0.8)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .foregroundStyle(Theme.teal)
@@ -241,10 +241,10 @@ func big(_ text: String, size: CGFloat, rest: CGFloat) -> AttributedString {
     for (i, part) in text.components(separatedBy: "**").enumerated() {
         var piece = AttributedString(part)
         if i % 2 == 1 {
-            piece.font = .system(size: size, weight: .bold, design: .rounded)
+            piece.font = .dpm(size: size, weight: .bold, design: .rounded)
             piece.foregroundColor = Theme.text
         } else {
-            piece.font = .system(size: rest, weight: .medium)
+            piece.font = .dpm(size: rest, weight: .medium)
             piece.foregroundColor = Theme.muted
         }
         out += piece
@@ -276,14 +276,14 @@ struct StepTrack: View {
                 let now = i == current
                 VStack(spacing: 7) {
                     ZStack {
-                        Circle().fill(now ? Theme.amber : Theme.panelRaised)
-                        Circle().stroke(now ? Theme.amber : Theme.borderStrong, lineWidth: 1.5)
+                        Circle().fill(now ? Theme.accent : Theme.panelRaised)
+                        Circle().stroke(now ? Theme.accent : Theme.borderStrong, lineWidth: 1.5)
                         Image(systemName: step.symbol).font(.system(size: 17, weight: .semibold))
-                            .foregroundStyle(now ? Theme.amberInk : Theme.teal)
+                            .foregroundStyle(now ? Theme.accentInk : Theme.teal)
                             .accessibilityHidden(true)
                     }
                     .frame(width: 44, height: 44)
-                    Text(step.name).font(.system(size: 13, weight: now ? .bold : .medium))
+                    Text(step.name).font(.dpm(size: 13, weight: now ? .bold : .medium))
                         .foregroundStyle(now ? Theme.text : Theme.muted)
                         .lineLimit(1).fixedSize()
                 }
@@ -305,13 +305,13 @@ struct FolderRow: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 11) {
-                Image(systemName: symbol).font(.system(size: 16)).foregroundStyle(Theme.amber)
+                Image(systemName: symbol).font(.system(size: 16)).foregroundStyle(Theme.accentText)
                     .frame(width: 24).accessibilityHidden(true)
                 Text(path.replacingOccurrences(of: "/", with: " / "))
-                    .font(.system(size: 13.5, weight: .semibold)).foregroundStyle(Theme.text)
+                    .font(.dpm(size: 13.5, weight: .semibold)).foregroundStyle(Theme.text)
                     .lineLimit(1).truncationMode(.middle)
                 Spacer(minLength: 8)
-                Text(count).font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.muted)
+                Text(count).font(.dpm(size: 13, weight: .semibold)).foregroundStyle(Theme.muted)
                     .lineLimit(1).layoutPriority(1)
                 Image(systemName: "arrow.up.forward.square").font(.system(size: 14))
                     .foregroundStyle(Theme.teal).accessibilityHidden(true)
@@ -362,18 +362,18 @@ struct PlaceTile: View {
     }
 
     @ViewBuilder private var words: some View {
-        Text(name).font(.system(size: 12.5, weight: .semibold))
+        Text(name).font(.dpm(size: 12.5, weight: .semibold))
             .foregroundStyle(here ? Theme.text : Theme.muted)
             .lineLimit(1).truncationMode(.middle)
-        Text(note).font(.system(size: 11.5))
-            .foregroundStyle(state == .full ? Theme.green : warns ? Theme.amber : Theme.muted)
+        Text(note).font(.dpm(size: 11.5))
+            .foregroundStyle(state == .full ? Theme.green : warns ? Theme.warn : Theme.muted)
             .lineLimit(1).minimumScaleFactor(0.8)
     }
 
     private func drawing(width: CGFloat, height: CGFloat, badge: CGFloat) -> some View {
         let state = state
         let strong = state == .full || warns
-        let tone = state == .full ? Theme.green : warns ? Theme.amber
+        let tone = state == .full ? Theme.green : warns ? Theme.warn
             : Theme.muted.opacity(state == .away ? 0.6 : 0.9)
         let mark: String = switch state {
         case .full: "checkmark"
@@ -427,7 +427,7 @@ struct PlaceColumn: View {
         // Already on this drive, and only recognised: not a checked copy, and not missing.
         let known = min(quick, lacks - waits)
         let tone = full ? Theme.green.opacity(0.7) : !here ? Theme.muted.opacity(0.35)
-            : Theme.amber.opacity(0.75)
+            : Theme.accentText.opacity(0.75)
         VStack(alignment: .leading, spacing: compact ? 6 : 9) {
             PlaceTile(name: Words.driveName(place["name"].string),
                       note: !here ? t("place.away") : t(backup ? "settings.backup" : "settings.working"),
@@ -440,12 +440,12 @@ struct PlaceColumn: View {
                     t("count.files", ["n": have]), full ? Theme.green : Theme.text)
             }
             if waits > 0 {
-                row("questionmark.circle.fill", Theme.amber, t("place.unseen"),
-                    t("count.files", ["n": waits]), Theme.amber)
+                row("questionmark.circle.fill", Theme.warn, t("place.unseen"),
+                    t("count.files", ["n": waits]), Theme.warn)
             }
             if known > 0 {
-                row("questionmark.circle.fill", Theme.amber, t("place.quick"),
-                    t("count.files", ["n": known]), Theme.amber)
+                row("questionmark.circle.fill", Theme.warn, t("place.quick"),
+                    t("count.files", ["n": known]), Theme.warn)
                 // The button is under the row it is about, in the drive it reads.
                 if let compare {
                     Button(action: compare) {
@@ -461,14 +461,14 @@ struct PlaceColumn: View {
                 }
             }
             if lacks - waits - known > 0 {
-                row("exclamationmark.circle.fill", Theme.amber, t("place.missing"),
-                    t("count.files", ["n": lacks - waits - known]), Theme.amber)
+                row("exclamationmark.circle.fill", Theme.warn, t("place.missing"),
+                    t("count.files", ["n": lacks - waits - known]), Theme.warn)
             }
         }
         .padding(compact ? 8 : 11)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(Theme.panelRaised.opacity(0.55), in: RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).stroke(tone, lineWidth: 1))
+        .background(Theme.panelRaised.opacity(0.55), in: Rounded(16))
+        .overlay(Rounded(16).stroke(tone, lineWidth: 1))
     }
 
     /// One row: a sign, what it is about in small, and the count in strong. On a screen
@@ -480,9 +480,9 @@ struct PlaceColumn: View {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Image(systemName: symbol).font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(tint).frame(width: 34).accessibilityHidden(true)
-                Text(value).font(.system(size: 13, weight: .bold)).foregroundStyle(color)
+                Text(value).font(.dpm(size: 13, weight: .bold)).foregroundStyle(color)
                     .lineLimit(1).layoutPriority(1)
-                Text(label).font(.system(size: 11.5)).foregroundStyle(Theme.muted).lineLimit(1)
+                Text(label).font(.dpm(size: 11.5)).foregroundStyle(Theme.muted).lineLimit(1)
                     .minimumScaleFactor(0.8)
                 Spacer(minLength: 0)
             }
@@ -492,9 +492,9 @@ struct PlaceColumn: View {
                 Image(systemName: symbol).font(.system(size: 17, weight: .semibold))
                     .foregroundStyle(tint).frame(width: 24).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(value).font(.system(size: 14.5, weight: .bold)).foregroundStyle(color)
+                    Text(value).font(.dpm(size: 14.5, weight: .bold)).foregroundStyle(color)
                         .lineLimit(1).minimumScaleFactor(0.75)
-                    Text(label).font(.system(size: 11.5)).foregroundStyle(Theme.muted).lineLimit(1)
+                    Text(label).font(.dpm(size: 11.5)).foregroundStyle(Theme.muted).lineLimit(1)
                         .minimumScaleFactor(0.85)
                 }
                 Spacer(minLength: 0)
@@ -551,16 +551,16 @@ struct IconTile<Sign: View>: View {
 
     var body: some View {
         ZStack(alignment: .topTrailing) {
-            sign.foregroundStyle(Theme.amber)
+            sign.foregroundStyle(Theme.accentText)
                 .frame(width: size, height: size)
-                .background(Theme.panelRaised, in: RoundedRectangle(cornerRadius: size * 0.28))
-                .overlay(RoundedRectangle(cornerRadius: size * 0.28).stroke(Theme.borderStrong, lineWidth: 1))
+                .background(Theme.panelRaised, in: Rounded(size * 0.28))
+                .overlay(Rounded(size * 0.28).stroke(Theme.borderStrong, lineWidth: 1))
             if let badge {
                 ZStack {
                     Circle().fill(Theme.panel)
                     Circle().stroke(Theme.borderStrong, lineWidth: 1.5)
                     Image(systemName: badge).font(.system(size: size * 0.14, weight: .heavy))
-                        .foregroundStyle(Theme.amber)
+                        .foregroundStyle(Theme.accentText)
                 }
                 .frame(width: size * 0.31, height: size * 0.31)
                 .offset(x: size * 0.1, y: -size * 0.1)
@@ -581,7 +581,7 @@ extension IconTile where Sign == AnyView {
     /// A tile with the drive of the other pictures.
     static var drive: IconTile<AnyView> {
         IconTile(size: 76) {
-            AnyView(DriveGlyph(color: Theme.amber).frame(width: 44, height: 28))
+            AnyView(DriveGlyph(color: Theme.accentText).frame(width: 44, height: 28))
         }
     }
 }
@@ -600,18 +600,18 @@ struct Notice: View {
                 .foregroundStyle(tone).frame(width: 28).padding(.top, 1)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
-                Text(title).font(.system(size: 17, weight: .bold)).foregroundStyle(tone)
+                Text(title).font(.dpm(size: 17, weight: .bold)).foregroundStyle(tone)
                     .fixedSize(horizontal: false, vertical: true)
                 ForEach(lines, id: \.self) { line in
-                    Text(line).font(.system(size: 13)).foregroundStyle(Theme.text.opacity(0.9))
+                    Text(line).font(.dpm(size: 13)).foregroundStyle(Theme.text.opacity(0.9))
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 14).padding(.vertical, 12)
-        .background(tone.opacity(0.13), in: RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).stroke(tone.opacity(0.55), lineWidth: 1))
+        .background(tone.opacity(0.13), in: Rounded(16))
+        .overlay(Rounded(16).stroke(tone.opacity(0.55), lineWidth: 1))
     }
 }
 
@@ -644,25 +644,25 @@ struct RowAnswer<Picture: View>: View {
                 }
                 .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(title).font(.system(size: 19, weight: .bold)).foregroundStyle(Theme.text)
+                    Text(title).font(.dpm(size: 19, weight: .bold)).foregroundStyle(Theme.text)
                     ForEach(routes) { route in
                         HStack(spacing: 7) {
                             if route.starred {
                                 Image(systemName: "star.fill").font(.system(size: 12))
-                                    .foregroundStyle(Theme.amber)
+                                    .foregroundStyle(Theme.accentText)
                             }
                             Text(route.count.formatted(.number.locale(L10n.shared.locale)))
-                                .font(.system(size: 15, weight: .bold)).monospacedDigit()
+                                .font(.dpm(size: 15, weight: .bold)).monospacedDigit()
                             Image(systemName: "arrow.right").font(.system(size: 11, weight: .bold))
                                 .foregroundStyle(Theme.teal)
                             Image(systemName: "folder").font(.system(size: 13, weight: .medium))
-                                .foregroundStyle(Theme.amber)
-                            Text(route.folder).font(.system(size: 15, weight: .bold))
+                                .foregroundStyle(Theme.accentText)
+                            Text(route.folder).font(.dpm(size: 15, weight: .bold))
                         }
                         .foregroundStyle(Theme.text)
                         .accessibilityElement(children: .combine)
                     }
-                    Text(detail).font(.system(size: 12.5)).foregroundStyle(Theme.muted)
+                    Text(detail).font(.dpm(size: 12.5)).foregroundStyle(Theme.muted)
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -682,11 +682,11 @@ struct PhotoPile: View {
     var body: some View {
         ZStack(alignment: .topTrailing) {
             Image(systemName: "photo.on.rectangle.angled").font(.system(size: 34, weight: .regular))
-                .foregroundStyle(Theme.amber)
+                .foregroundStyle(Theme.accentText)
                 .frame(width: 62, height: 54)
             if starred {
                 Image(systemName: "star.fill").font(.system(size: 15))
-                    .foregroundStyle(Theme.amber)
+                    .foregroundStyle(Theme.accentText)
                     .padding(3)
                     .background(Theme.panel, in: Circle())
                     .offset(x: 4, y: -4)

@@ -14,7 +14,7 @@ struct WelcomeScreen: View {
                     Button { model.endTour() } label: {
                         HStack(spacing: 5) {
                             Image(systemName: "chevron.left").font(.system(size: 10, weight: .bold))
-                            Text(t("common.back")).font(.system(size: 13, weight: .medium))
+                            Text(t("common.back")).font(.dpm(size: 13, weight: .medium))
                         }
                         .foregroundStyle(Theme.muted)
                         .padding(.horizontal, 11).padding(.vertical, 7)
@@ -28,18 +28,15 @@ struct WelcomeScreen: View {
             }
             .padding(.top, 14).padding(.horizontal, 24)
 
-            WelcomeRavenFlight(phase: still)
-                .frame(width: 420, height: 128)
-                .padding(.top, 30)
-                .accessibilityHidden(true)
+            Spacer(minLength: 10)
 
-            BigLogo().padding(.top, 26)
+            BigLogo()
 
             Text(t("welcome.tagline"))
-                .font(.system(size: 19, weight: .medium))
+                .font(.dpm(size: 24, weight: .heavy)).kerning(-0.5).textCase(.uppercase)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 12).padding(.horizontal, 40)
+                .padding(.top, 44).padding(.horizontal, 40)
 
             HStack(alignment: .top, spacing: 12) {
                 Benefit(symbol: "square.and.arrow.down", title: t("welcome.import.title"),
@@ -50,14 +47,14 @@ struct WelcomeScreen: View {
                         detail: t("welcome.protect.detail"))
             }
             .fixedSize(horizontal: false, vertical: true)
-            .padding(.top, 24).padding(.horizontal, 30)
+            .padding(.top, 32).padding(.horizontal, 30)
 
             Spacer(minLength: 10)
 
             Button { model.finishWelcome() } label: {
                 HStack(spacing: 8) {
                     if model.busy == "start" {
-                        ProgressView().controlSize(.small).environment(\.colorScheme, .light)
+                        ProgressView().controlSize(.small).environment(\.colorScheme, .dark)
                     }
                     Text(t("welcome.start"))
                 }
@@ -73,16 +70,10 @@ struct WelcomeScreen: View {
     }
 }
 
-/// The name of the app as it stands under the picture of the raven.
+/// The name of the app as it stands on the first screens.
 struct BigLogo: View {
     var body: some View {
-        if let logo = Assets.logo {
-            Image(nsImage: logo).resizable().interpolation(.high)
-                .aspectRatio(contentMode: .fit).frame(height: 50)
-                .accessibilityLabel("PTL Muninn")
-        } else {
-            Text("PTL Muninn").font(.system(size: 30, weight: .bold))
-        }
+        AppName(width: 190)
     }
 }
 
@@ -94,15 +85,15 @@ struct Benefit: View {
     var body: some View {
         VStack(spacing: 7) {
             Image(systemName: symbol).font(.system(size: 21, weight: .regular))
-                .foregroundStyle(Theme.amber).frame(height: 26)
-            Text(title).font(.system(size: 16, weight: .semibold))
-            Text(detail).font(.system(size: 12.5)).foregroundStyle(Theme.muted)
+                .foregroundStyle(Theme.accentText).frame(height: 26)
+            Text(title).font(.dpm(size: 16, weight: .semibold))
+            Text(detail).font(.dpm(size: 12.5)).foregroundStyle(Theme.muted)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.horizontal, 10).padding(.vertical, 14)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .background(Theme.panel, in: RoundedRectangle(cornerRadius: 14))
-        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Theme.border, lineWidth: 1))
+        .background(Theme.panel, in: Rounded(20))
+        .overlay(Rounded(20).stroke(Theme.border, lineWidth: 1))
     }
 }

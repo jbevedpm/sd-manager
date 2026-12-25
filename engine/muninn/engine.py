@@ -29,12 +29,12 @@ from .errors import (Busy, Cancelled, ConfigError, DestinationExists, Destinatio
                      not_permitted, refused)
 from .hashing import ALGO, hash_file, quick_fingerprint
 from .ledger import Ledger
-from .metadata import (ExifToolReader, MetadataReader, NullReader, merge_marks,
+from .metadata import (ExifToolReader, MetadataReader, NullReader, clock_unset, merge_marks,
                        parse_sony_clip_xml, parse_xmp_sidecar)
 from .model import KIND_PHOTO, KIND_SIDECAR, KIND_VIDEO, Meta, Source, SourceFile
 from .planner import (MODE_BACKUP, MODE_CLEAN, Plan, PlanOptions, build_plan, card_label,
-                      plan_needs_bytes, project_folder_name, project_subfolders, room_fits,
-                      typed_words)
+                      check_job, job_day_folder, plan_days, plan_needs_bytes, plan_undated,
+                      project_folder_name, project_subfolders, room_fits, typed_words)
 from .platform import PlatformAdapter, Volume, get_adapter
 
 LOCK_FILE = "engine.lock"
@@ -63,9 +63,17 @@ class Scan:
     def unrecognised(self) -> list[SourceFile]:
         return [f for f in self.files if f.unrecognised]
 
+    @property
+    def recorded(self) -> list[tuple[SourceFile, SourceFile]]:
+        """The sound and flight files of the card, each with the clip it belongs to."""
+        by_rel = {f.rel: f for f in self.files}
+        return [(f, by_rel[f.parent_rel]) for f in self.files
+                if cards.is_recorded(f) and f.parent_rel in by_rel]
+
     def summary(self) -> dict:
         prim = self.primaries
-        captures = sorted(f.meta.capture for f in prim if f.meta.capture)
+        captures = sorted(f.meta.capture for f in prim
+                          if f.meta.capture and not clock_unset(f.meta.capture))
         return {
             "source": self.source.to_json(),
             "label": card_label(self.source, self.files),
@@ -361,8 +369,17 @@ class Engine:
                     "videos": (*folder.split("/"), *target["videos"].split("/")),
                     "inbox": ((*folder.split("/"), *target["inbox"].split("/"))
                               if target["inbox"] else None)}
+        job = None
+        if options.mode == MODE_CLEAN and options.job is not None and options.into is None:
+            job = check_job(self.settings, options.job)
+            options = PlanOptions.from_json({**options.to_json(), "job": job})
         plan = build_plan(scan.source, scan.files, self.settings, self.ledger, self.adapter,
-                          root, vol, options, self.today(), into, place_of)
+                          root, vol, options, self.today(), into, place_of, job)
+        if job:
+            plan.summary["job"] = {**job, "exists": root.joinpath(*job["folder"].split("/")).is_dir()}
+        if (options.mode == MODE_CLEAN and job is None and options.into is None
+                and self.settings.asks_job()):
+            plan.needs.insert(0, self._job_need(plan))
         if into:
             plan.summary["into"] = target
         if options.mode == MODE_CLEAN and options.into is None and self.settings.asks_where():
@@ -1056,7 +1073,11 @@ class Engine:
                         "counts": {"on_card": 0, "kept": 0, "not_kept": 0, "never_imported": 0,
                                    "unreadable": 0, "unrecognised": 0, "no_working_copy": 0,
                                    "no_second_copy": 0, "backup_away": 0, "quick_look": 0,
-                                   "covered": 0}}
+                                   "working_gone": 0, "covered": 0},
+                        # Every file that keeps the card from being safe, and why.
+                        "missing": []}
+        # The settings may ask that the copy on the working drive is seen now as well.
+        working_now = self.settings["import"].get("working_copy_now") is True
         counts = report["counts"]
         mounted = self._mounted_roots()
         places = {d["role"]: {"role": d["role"], "name": d["name"], "connected": d["connected"],
@@ -1079,23 +1100,28 @@ class Engine:
             return bool(spec.get("name")) and copy["volume_name"] == spec["name"]
         examples: dict[str, list[str]] = {"never_imported": [], "no_working_copy": [],
                                           "no_second_copy": [], "unrecognised": [],
-                                          "quick_look": []}
+                                          "quick_look": [], "working_gone": []}
         # Files with no checked first copy that are on the working drive all the same,
         # known by a quick look: said apart from the ones that were never brought in.
         quick = {"never_imported": 0, "no_working_copy": 0, "no_second_copy": 0,
                  "backup_away": 0}
         # Photos and clips, plus anything Muninn has no rule for: a file it would never
         # import must not be forgotten when the card is wiped.
-        for f in [*scan.primaries, *scan.unrecognised]:
+        # And what a drone or a recorder wrote for a clip (decision 63), unless you chose
+        # not to keep that clip: its small files go with it.
+        recorded = [f for f, owner in scan.recorded if not self._not_kept(owner)]
+        for f in [*scan.primaries, *recorded, *scan.unrecognised]:
             counts["on_card"] += 1
             if not f.quick_fp:
                 counts["unreadable"] += 1
+                report["missing"].append({"rel": f.rel, "code": "unreadable"})
                 continue
             row = self.ledger.find_file(f.quick_fp, f.size)
             if row is None:
                 bucket = "unrecognised" if f.unrecognised else "never_imported"
                 counts[bucket] += 1
                 _note(examples[bucket], f.rel)
+                report["missing"].append({"rel": f.rel, "code": bucket})
                 continue
             if row["decision"] in ("cleared", "left_out"):
                 counts["not_kept"] += 1
@@ -1105,6 +1131,9 @@ class Engine:
             # The first copy: proven when the card was brought in, on a drive that is not
             # the backup drive. Where the file went since is not looked at.
             first = any(self._was_checked(c, row) for c in copies if not on_backup(c))
+            gone = first and working_now and not any(
+                self._copy_counts(c, row, mounted, 0) for c in copies if not on_backup(c))
+            first = first and not gone
             # The second copy: the card as it is, on the backup drive, seen right now.
             second = bool(backup_key) and any(
                 c["role"] == "field_backup" and c["volume_key"] == backup_key
@@ -1113,7 +1142,9 @@ class Engine:
                 places["working"]["files"] += 1
             if second and "backup" in places:
                 places["backup"]["files"] += 1
-            if not first and not second:
+            if gone:
+                bucket = "working_gone"
+            elif not first and not second:
                 bucket = "never_imported"
             elif not first:
                 bucket = "no_working_copy"
@@ -1125,7 +1156,7 @@ class Engine:
             # It was on the working drive before Muninn: recognised by a sample of its
             # content, never compared in full (decision 15). Not a checked copy, and not
             # a photo that was never brought in either.
-            by_look = not first and any(
+            by_look = not first and not gone and any(
                 c["role"] == "seeded" and c["state"] == "unverified" and not on_backup(c)
                 for c in every)
             if by_look:
@@ -1145,6 +1176,7 @@ class Engine:
                 counts["kept"] += 1
             if bucket != "covered":
                 _note(examples[bucket], f.rel)
+                report["missing"].append({"rel": f.rel, "code": bucket})
         # One line per drive of the settings: the working drive, then the backup drive when
         # there is one. `files` of `of`: how many of the card's files to keep have their
         # checked copy there.
@@ -1182,6 +1214,10 @@ class Engine:
             because("no_working_copy", only_backup, _count(
                 only_backup, "file is on the backup drive and was",
                 "files are on the backup drive and were") + " never brought onto the working drive")
+        if counts["working_gone"]:
+            because("working_gone", counts["working_gone"], _count(
+                counts["working_gone"], "file was", "files were")
+                + " copied to the working drive and cannot be seen there now")
         missing = counts["no_second_copy"] - counts["backup_away"] + quick["no_second_copy"]
         if missing:
             because("no_second_copy", missing, _count(missing, "file has", "files have")
@@ -1197,7 +1233,14 @@ class Engine:
         first_done = (counts["on_card"] > 0 and not scan.warnings and counts["covered"]
                       + counts["no_second_copy"] + counts["not_kept"] == counts["on_card"])
         report["copies"] = 2 if report["safe"] else 1 if first_done else 0
+        # The same in one word (decision 61): "green" can be formatted, "yellow" is whole on
+        # the working drive and nowhere else, "red" lacks at least one file there.
+        report["state"] = ("red", "yellow", "green")[report["copies"]]
         return report
+
+    def _not_kept(self, f: SourceFile) -> bool:
+        row = self.ledger.find_file(f.quick_fp, f.size) if f.quick_fp else None
+        return row is not None and row["decision"] in ("cleared", "left_out")
 
     @staticmethod
     def _was_checked(copy, file_row) -> bool:
@@ -1572,6 +1615,8 @@ class Engine:
         out["videos_inbox"] = held(self._videos_waiting())
         out["sorted"] = self._sorted(key, folders)
         out["projects"] = self._projects_with_new_files(root) if self.settings.asks_where() else []
+        if self.settings.asks_job():
+            out["jobs"] = self.jobs()
 
         return out
 
@@ -1758,6 +1803,78 @@ class Engine:
                 for folder, e in self._project_imports().items()
                 if e["photos"] + e["videos"] and root.joinpath(*folder.split("/")).is_dir()]
         return sorted(rows, key=lambda r: r["last"], reverse=True)
+
+    def _job_need(self, plan: Plan) -> dict:
+        """The question "Which client, which job?": the clients, the days of capture of what
+        comes in, the day the job would be filed under (the first of them), and the last
+        jobs, so that a second card goes into the same one."""
+        days = plan_days(plan)
+        return {"type": "job", "clients": [c for c in self.settings.clients() if c["name"]],
+                "days": days, "undated": plan_undated(plan),
+                "date": days[0]["day"] if days else self.today().isoformat(),
+                "recent": self.jobs()}
+
+    def job_folder(self, job: dict, days: list[dict], undated: dict | None = None) -> dict:
+        """What the import would make of a job as it is being typed: the job as it was
+        understood, whether its folder is there already, and the folders of each of
+        ``days`` (as the plan's question gives them). ``undated``, of the same question,
+        goes with the day of the job. An answer that cannot be used yet is
+        not an error here: ``problem`` says which part, with the word of ``check_job``.
+        Reads and writes nothing but the names of folders."""
+        try:
+            job = check_job(self.settings, job)
+        except ConfigError as exc:
+            return {"job": None, "exists": False, "folders": [],
+                    "problem": str(exc.details.get("ui_reason") or "")}
+        try:
+            root = self.working_drive()[0]
+        except MuninnError:
+            root = None
+
+        def there(path: str) -> bool:
+            return bool(root) and root.joinpath(*path.split("/")).is_dir()
+        rows = [dict(row) for row in days if isinstance(row, dict)]
+        lost = {k: int((undated or {}).get(k) or 0) for k in ("photos", "videos")}
+        if any(lost.values()):
+            same = next((row for row in rows if row.get("day") == job["date"]), None)
+            if same is None:
+                rows.append({"day": job["date"], **lost})
+                rows.sort(key=lambda row: str(row.get("day") or ""))
+            else:
+                same.update({k: int(same.get(k) or 0) + n for k, n in lost.items()})
+        folders = []
+        for row in rows:
+            try:
+                day = date.fromisoformat(str(row.get("day") or ""))
+            except (AttributeError, ValueError):
+                continue
+            for kind, word in ((KIND_PHOTO, "photos"), (KIND_VIDEO, "videos")):
+                if row.get(word):
+                    path = "/".join(job_day_folder(self.settings, job, kind,
+                                                   (day.year, day.month, day.day)))
+                    folders.append({"path": path, "kind": kind, "files": int(row[word]),
+                                    "new": not there(path)})
+        return {"job": job, "exists": there(job["folder"]), "folders": folders, "problem": ""}
+
+    def jobs(self, limit: int = 6) -> list[dict]:
+        """The last jobs cards were brought in for, the last one first, each once: client,
+        name, date, folder, when, and whether the folder is on the working drive now."""
+        try:
+            root = self.working_drive()[0]
+        except MuninnError:
+            root = None
+        out: dict[str, dict] = {}
+        for s in self.ledger.db.execute(
+                "SELECT options, started_at FROM sessions WHERE kind=? ORDER BY id DESC",
+                (MODE_CLEAN,)):
+            job = _run_options(s).get("job")
+            if not isinstance(job, dict) or not job.get("folder") or job["folder"] in out:
+                continue
+            out[job["folder"]] = {**job, "last": s["started_at"], "here": bool(
+                root and root.joinpath(*job["folder"].split("/")).is_dir())}
+            if len(out) >= limit:
+                break
+        return list(out.values())
 
     def _where_need(self, root: Path) -> dict:
         """The question "Where should this card go?": what to offer first (``choice``: ""

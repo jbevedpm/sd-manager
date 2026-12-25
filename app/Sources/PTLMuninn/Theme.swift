@@ -1,18 +1,31 @@
 import SwiftUI
 
-/// The PTL dark palette.
+/// The colors of the window (decision 62), on black.
 enum Theme {
-    static let background = Color(hex: 0x061A22)
-    static let panel = Color(hex: 0x0A2530)
-    static let panelRaised = Color(hex: 0x12323D)
-    static let border = Color(hex: 0x27505A)
-    static let borderStrong = Color(hex: 0x3C6B75)
-    static let amber = Color(hex: 0xF1B26A)
-    static let amberInk = Color(hex: 0x091E26)
-    static let teal = Color(hex: 0x94BBBF)
-    static let muted = Color(hex: 0xB4C8CB)
-    static let green = Color(hex: 0x6CCB8E)
-    static let text = Color(hex: 0xF2F7F7)
+    static let background = Color(hex: 0x000000)
+    /// The brand's four: electric blue, navy, indigo, and white for text.
+    static let accent = Color(hex: 0x0057FF)
+    static let navy = Color(hex: 0x0B2492)
+    static let indigo = Color(hex: 0x1A2150)
+    static let text = Color(hex: 0xFFFFFF)
+    /// Cards, as in the manual: indigo almost gone into black.
+    static let panel = Color(hex: 0x0A0E20)
+    static let panelRaised = Color(hex: 0x1A2150)
+    static let border = Color(hex: 0x262F66)
+    static let borderStrong = Color(hex: 0x5662A8)
+    /// The electric blue, lighter: small text and thin signs in 0057FF are hard to read on black.
+    static let accentText = Color(hex: 0x6EA0FF)
+    static let accentInk = Color(hex: 0xFFFFFF)
+    /// What asks for attention. Never the brand's blue, which says "go on".
+    static let warn = Color(hex: 0xFFD43B)
+    static let teal = Color(hex: 0xAAB6E8)
+    static let muted = Color(hex: 0xC3CAE6)
+    static let green = Color(hex: 0x3DDC84)
+    /// The three states of a card (decision 61), with `green`.
+    static let yellow = Color(hex: 0xFFD43B)
+    static let red = Color(hex: 0xFF6B61)
+    /// PTL Muninn's name for its accent, which its ravens are still drawn with.
+    static let amber = accent
 }
 
 extension Color {
@@ -26,12 +39,11 @@ extension Color {
 struct PrimaryButton: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: 15, weight: .semibold))
-            .foregroundStyle(Theme.amberInk)
+            .font(.dpm(size: 13.5, weight: .heavy)).textCase(.uppercase)
+            .foregroundStyle(Theme.accentInk)
             .padding(.horizontal, 22).padding(.vertical, 11)
             .frame(minWidth: 120)
-            .background(Theme.amber.opacity(configuration.isPressed ? 0.7 : 1),
-                        in: RoundedRectangle(cornerRadius: 10))
+            .background(Theme.accent.opacity(configuration.isPressed ? 0.7 : 1), in: Rounded(999))
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(.easeOut(duration: 0.08), value: configuration.isPressed)
     }
@@ -40,13 +52,12 @@ struct PrimaryButton: ButtonStyle {
 struct QuietButton: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: 15, weight: .medium))
+            .font(.dpm(size: 13.5, weight: .heavy)).textCase(.uppercase)
             .foregroundStyle(Theme.text)
             .padding(.horizontal, 22).padding(.vertical, 11)
             .frame(minWidth: 120)
-            .background(configuration.isPressed ? Theme.border : Theme.panelRaised,
-                        in: RoundedRectangle(cornerRadius: 10))
-            .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.borderStrong, lineWidth: 1))
+            .background(configuration.isPressed ? Theme.border : Theme.background.opacity(0.4), in: Rounded(999))
+            .overlay(Rounded(999).stroke(Theme.text.opacity(0.75), lineWidth: 1))
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(.easeOut(duration: 0.08), value: configuration.isPressed)
     }
@@ -56,12 +67,12 @@ struct QuietButton: ButtonStyle {
 struct SmallButton: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: 12.5, weight: .medium))
+            .font(.dpm(size: 12.5, weight: .medium))
             .foregroundStyle(Theme.text)
             .padding(.horizontal, 11).padding(.vertical, 5.5)
             .background(configuration.isPressed ? Theme.border : Theme.panelRaised,
-                        in: RoundedRectangle(cornerRadius: 8))
-            .overlay(RoundedRectangle(cornerRadius: 8).stroke(Theme.borderStrong, lineWidth: 1))
+                        in: Rounded(999))
+            .overlay(Rounded(999).stroke(Theme.borderStrong, lineWidth: 1))
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(.easeOut(duration: 0.08), value: configuration.isPressed)
     }
@@ -81,9 +92,9 @@ struct ChoiceButton: ButtonStyle {
             .frame(maxWidth: .infinity, maxHeight: fill ? .infinity : nil, alignment: fill ? .top : .leading)
             .padding(padding)
             .background(down ? Theme.border : strong ? Theme.panelRaised : Theme.panel,
-                        in: RoundedRectangle(cornerRadius: 14))
-            .overlay(RoundedRectangle(cornerRadius: 14)
-                .stroke(strong || down ? Theme.amber : Theme.border, lineWidth: strong || down ? 1.5 : 1))
+                        in: Rounded(20))
+            .overlay(Rounded(20)
+                .stroke(strong || down ? Theme.accent : Theme.border, lineWidth: strong || down ? 1.5 : 1))
             .scaleEffect(configuration.isPressed ? 0.985 : 1)
             .animation(.easeOut(duration: 0.08), value: configuration.isPressed)
     }
@@ -96,8 +107,8 @@ struct Panel<Content: View>: View {
         content
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(padding)
-            .background(Theme.panel, in: RoundedRectangle(cornerRadius: 14))
-            .overlay(RoundedRectangle(cornerRadius: 14).stroke(Theme.border, lineWidth: 1))
+            .background(Theme.panel, in: Rounded(20))
+            .overlay(Rounded(20).stroke(Theme.border, lineWidth: 1))
     }
 }
 
@@ -224,3 +235,8 @@ enum Assets {
 
     static let logo: NSImage? = url("logo-white.png").flatMap { NSImage(contentsOf: $0) }
 }
+
+/// SwiftUI's own `State`, by another name. From the macOS 27 SDK on, `@State` is a macro whose
+/// plug-in comes only with Xcode: under this name it is the property wrapper it always was,
+/// and the app builds with the Command Line Tools alone.
+typealias Held = SwiftUI.State

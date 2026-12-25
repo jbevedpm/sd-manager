@@ -18,10 +18,10 @@ import SwiftUI
 struct WelcomeRavenFlight: View {
     var phase: Double? = nil
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var clock = FilmClock()
-    @State private var moving = false
-    @State private var active = NSApplication.shared.isActive
-    @State private var visible = true
+    @Held private var clock = FilmClock()
+    @Held private var moving = false
+    @Held private var active = NSApplication.shared.isActive
+    @Held private var visible = true
 
     private var playing: Bool { phase == nil && !reduceMotion && active && visible }
 

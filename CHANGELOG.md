@@ -1,6 +1,24 @@
 # Changelog
 
-What changed in PTL Muninn, newest first.
+What changed in SD Manager, newest first. Up to 1.0.2, these are the changes of PTL Muninn,
+by Pierre T. Lambert, which it is made from.
+
+## SD Manager 1.0.2 (2026-12-25)
+
+- **Each card is asked for its disk, client, job and date**, and goes to
+  `client/year/month/job`, with a folder of photos and one of videos per day.
+- **New clients on the same screen**, kept in the list or for that job only.
+- **Red, yellow or green** says whether the card can be formatted, with the list of every
+  file that is missing. The copy on an HDD is optional, with the same folders.
+- Its own name, identifier and data folder. It does not update itself, and a problem
+  report is copied instead of opening PTL Muninn's form.
+- Spanish and English only. It opens in Spanish, all of it rioplatense.
+- An installer with Python and ExifTool inside, and the source code of the app.
+- The flight file of a drone (`.SRT`) is copied with its clip, and the card is not safe to format
+  without it. DJI clips go in the folder of their camera and of their real day. A clip from a
+  camera whose clock was not set goes with the date of the job.
+- Black and blue, Inter, and a mark and an icon of its own: an SD card. The ravens are gone.
+- It comes with no client: each person adds their own.
 
 ## 1.0.2 (2026-12-18)
 

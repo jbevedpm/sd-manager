@@ -442,10 +442,10 @@ struct RavenBar: View {
     /// How far through its loop the raven is, 0 to 1, when a still picture shows it.
     var loop: Double? = nil
     var ends = true
-    @State private var flight = BarFlight()
-    @State private var clock = FilmClock()
-    @State private var active = Pacing.inFront
-    @State private var visible = true
+    @Held private var flight = BarFlight()
+    @Held private var clock = FilmClock()
+    @Held private var active = Pacing.inFront
+    @Held private var visible = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.ravenSpot) private var spot
     @Environment(\.barFlight) private var filmed
@@ -587,9 +587,9 @@ struct RavenOrbit<Glyph: View>: View {
     @ViewBuilder var glyph: Glyph
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.ravenStage) private var stage
-    @State private var clock = FilmClock()
-    @State private var active = Pacing.inFront
-    @State private var visible = true
+    @Held private var clock = FilmClock()
+    @Held private var active = Pacing.inFront
+    @Held private var visible = true
     static var period: Double { OrbitPath.period }
 
     private var still: Bool { reduceMotion || stage?.reduceMotion == true }

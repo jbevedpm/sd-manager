@@ -209,12 +209,12 @@ struct MoveScreen: View {
                     SignLine(symbol: "trash", text: t("move.point.replace"))
                 }
               }
-              .font(.system(size: 13.5))
+              .font(.dpm(size: 13.5))
             }
             .frame(maxWidth: 500)
             .frame(maxWidth: .infinity)
             if !model.moveProblem.isEmpty {
-                Notice(symbol: "exclamationmark.triangle.fill", tone: Theme.amber, title: model.moveProblem)
+                Notice(symbol: "exclamationmark.triangle.fill", tone: Theme.warn, title: model.moveProblem)
                     .frame(maxWidth: 500)
                     .frame(maxWidth: .infinity)
                     .padding(.top, 12)

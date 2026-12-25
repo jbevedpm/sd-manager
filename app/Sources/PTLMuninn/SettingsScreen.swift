@@ -38,6 +38,10 @@ struct SettingsScreen: View {
                         Section { drives }
                     case 2:
                         Section { structure }
+                    case _ where model.asksJob:
+                        Section(title: t("settings.section.clients")) { ClientList(model: model) }
+                        Section(title: t("settings.section.drives")) { jobDrives }
+                        more
                     default:
                         Section(title: t("settings.section.drives")) { drives }
                         Section(title: t("settings.section.tree")) { structure }
@@ -63,10 +67,10 @@ struct SettingsScreen: View {
                 .keyboardShortcut(.defaultAction)
             } else {
                 if !model.settingsError.isEmpty {
-                    Text(model.settingsError).font(.system(size: 12)).foregroundStyle(Theme.amber)
+                    Text(model.settingsError).font(.dpm(size: 12)).foregroundStyle(Theme.warn)
                         .lineLimit(2).multilineTextAlignment(.trailing)
                 } else if !model.canSave {
-                    Text(t("settings.fix")).font(.system(size: 12)).foregroundStyle(Theme.amber)
+                    Text(t("settings.fix")).font(.dpm(size: 12)).foregroundStyle(Theme.warn)
                 }
                 ActionButton(model: model, title: step == 2 ? t("common.continue") : t("common.save"),
                              tag: "save") { model.saveSettings() }
@@ -79,6 +83,15 @@ struct SettingsScreen: View {
     }
 
     // ---- sections ----------------------------------------------------------------------
+
+    @ViewBuilder private var jobDrives: some View {
+        Text(t("settings.drives.job")).font(.dpm(size: 12.5)).foregroundStyle(Theme.muted)
+            .fixedSize(horizontal: false, vertical: true)
+        DriveRow(model: model, label: "SSD", help: "", role: "working", field: "working_drive",
+                 choice: $model.draft.working, canBeNone: true)
+        DriveRow(model: model, label: "HDD", help: t("state.hdd.help"), role: "backup", field: "backup_drive",
+                 choice: $model.draft.backup, canBeNone: true)
+    }
 
     @ViewBuilder private var drives: some View {
         DriveRow(model: model, label: t("settings.working"), help: t("settings.working.help"),
@@ -94,7 +107,7 @@ struct SettingsScreen: View {
             let working = model.draft.working.label
             VStack(alignment: .leading, spacing: 5) {
                 HStack(spacing: 10) {
-                    Text(t("settings.backup_layout")).font(.system(size: 13)).foregroundStyle(Theme.muted)
+                    Text(t("settings.backup_layout")).font(.dpm(size: 13)).foregroundStyle(Theme.muted)
                         .frame(width: 168, alignment: .leading)
                     PickMenu(label: Self.gets(model.draft.backupLayout)) {
                         ForEach(["card", "import"], id: \.self) { choice in
@@ -105,7 +118,7 @@ struct SettingsScreen: View {
                 }
                 HStack(spacing: 10) {
                     Text(t(byImport ? "settings.backup_card.import" : "settings.backup_card"))
-                        .font(.system(size: 13)).foregroundStyle(Theme.muted)
+                        .font(.dpm(size: 13)).foregroundStyle(Theme.muted)
                         .frame(width: 168, alignment: .leading)
                     PickMenu(label: Self.wanted(model.draft.backupCard)) {
                         ForEach(["ask", "always", "never"], id: \.self) { choice in
@@ -116,7 +129,7 @@ struct SettingsScreen: View {
                 }
                 Text(byImport ? t("settings.backup_layout.help", ["working": working])
                               : t("settings.backup_card.help", ["folder": model.draft.cardBackups]))
-                    .font(.system(size: 12)).foregroundStyle(Theme.muted)
+                    .font(.dpm(size: 12)).foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.leading, 178)
             }
@@ -126,7 +139,7 @@ struct SettingsScreen: View {
             Image(systemName: "checkmark.shield").font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(Theme.teal).padding(.top, 1).accessibilityHidden(true)
             Text(t(model.draft.backup.isEmpty ? "settings.safe.note.unset" : "settings.safe.note"))
-                .font(.system(size: 12)).foregroundStyle(Theme.muted)
+                .font(.dpm(size: 12)).foregroundStyle(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.top, 2)
@@ -153,8 +166,8 @@ struct SettingsScreen: View {
         // the settings are the person's own.
         if layout.isNull || step == 2 {
             Text(layout.isNull ? t("settings.example.none") : t("settings.tree.intro"))
-                .font(.system(size: 12.5))
-                .foregroundStyle(layout.isNull ? Theme.amber : Theme.muted)
+                .font(.dpm(size: 12.5))
+                .foregroundStyle(layout.isNull ? Theme.warn : Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)
         }
         VStack(alignment: .leading, spacing: 8) {
@@ -198,13 +211,13 @@ struct SettingsScreen: View {
             VStack(alignment: .leading, spacing: 5) {
                 Switch(on: Binding(get: { model.opensOnCard }, set: { model.setOpensOnCard($0) }),
                        label: t("settings.card_opens"))
-                Text(t("settings.card_opens.help")).font(.system(size: 12)).foregroundStyle(Theme.muted)
+                Text(t("settings.card_opens.help")).font(.dpm(size: 12)).foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.leading, 40)
                 if model.opensOnCardWaits {
                     HStack(alignment: .firstTextBaseline, spacing: 12) {
                         SignLine(symbol: "exclamationmark.triangle", text: t("settings.card_opens.waits"),
-                                 tone: Theme.amber)
+                                 tone: Theme.warn)
                         LinkButton(title: t("settings.card_opens.system_settings")) { model.openLoginItems() }
                     }
                     .padding(.leading, 40)
@@ -212,22 +225,22 @@ struct SettingsScreen: View {
                 if !model.opensOnCardProblem.isEmpty {
                     SignLine(symbol: "exclamationmark.triangle",
                              text: model.opensOnCardProblem,
-                             tone: Theme.amber)
+                             tone: Theme.warn)
                         .padding(.leading, 40)
                 }
             }
             .padding(.bottom, 4)
             UpdatesSwitch()
             HStack(spacing: 10) {
-                Text(t("language.label")).font(.system(size: 13)).foregroundStyle(Theme.muted)
+                Text(t("language.label")).font(.dpm(size: 13)).foregroundStyle(Theme.muted)
                     .frame(width: 168, alignment: .leading)
                 LanguageMenu()
                 Spacer(minLength: 0)
             }
-            LinkButton(title: t("settings.link.welcome")) { model.tourSetup() }
+            if !model.asksJob { LinkButton(title: t("settings.link.welcome")) { model.tourSetup() } }
             if !model.dataDir.isEmpty {
                 Text(t("settings.kept_in", ["path": model.dataDir + "/settings.json"]))
-                    .font(.system(size: 11)).foregroundStyle(Theme.muted.opacity(0.8))
+                    .font(.dpm(size: 11)).foregroundStyle(Theme.muted.opacity(0.8))
                     .textSelection(.enabled)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -250,7 +263,7 @@ private struct UpdatesSwitch: View {
                         .disabled(!updates.canCheck)
                 }
                 Text(t("settings.updates.help", ["version": updates.version]))
-                    .font(.system(size: 12)).foregroundStyle(Theme.muted)
+                    .font(.dpm(size: 12)).foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.leading, 40)
             }
@@ -267,7 +280,7 @@ private struct Section<Content: View>: View {
         VStack(alignment: .leading, spacing: 9) {
             if !title.isEmpty {
                 Text(title.uppercased(with: L10n.shared.locale))
-                    .font(.system(size: 11, weight: .bold)).kerning(0.8)
+                    .font(.dpm(size: 11, weight: .bold)).kerning(0.8)
                     .foregroundStyle(Theme.teal)
             }
             content
@@ -285,14 +298,14 @@ private struct Fold: View {
         Button { open.toggle() } label: {
             HStack(spacing: 9) {
                 Image(systemName: open ? "chevron.down" : "chevron.right")
-                    .font(.system(size: 11, weight: .bold)).foregroundStyle(Theme.amber)
+                    .font(.system(size: 11, weight: .bold)).foregroundStyle(Theme.accentText)
                     .frame(width: 14).accessibilityHidden(true)
-                Text(title).font(.system(size: 14, weight: .bold)).foregroundStyle(Theme.text)
+                Text(title).font(.dpm(size: 14, weight: .bold)).foregroundStyle(Theme.text)
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 12).padding(.vertical, 9)
-            .background(Theme.panel, in: RoundedRectangle(cornerRadius: 9))
-            .overlay(RoundedRectangle(cornerRadius: 9).stroke(Theme.border, lineWidth: 1))
+            .background(Theme.panel, in: Rounded(9))
+            .overlay(Rounded(9).stroke(Theme.border, lineWidth: 1))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -307,7 +320,7 @@ private struct LinkButton: View {
 
     var body: some View {
         Button(action: action) {
-            Text(title).font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.amber)
+            Text(title).font(.dpm(size: 13, weight: .semibold)).foregroundStyle(Theme.accentText)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -324,16 +337,16 @@ private struct Legend: View {
                 line(entry.0, entry.1)
             }
         }
-        .font(.system(size: 11.5))
+        .font(.dpm(size: 11.5))
         .padding(.horizontal, 12).padding(.vertical, 9)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.panelRaised.opacity(0.45), in: RoundedRectangle(cornerRadius: 10))
+        .background(Theme.panelRaised.opacity(0.45), in: Rounded(14))
     }
 
     private func line(_ words: String, _ meaning: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
-            Text(words).font(.system(size: 11.5, weight: .medium, design: .monospaced))
-                .foregroundStyle(Theme.amber)
+            Text(words).font(.dpm(size: 11.5, weight: .medium, design: .monospaced))
+                .foregroundStyle(Theme.accentText)
                 .frame(width: 232, alignment: .leading)
             Text(meaning).foregroundStyle(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)
@@ -360,14 +373,14 @@ private struct OwnWords: View {
                         .buttonStyle(SmallButton())
                         .fixedSize()
                 }
-                Text(t("settings.words.hint")).font(.system(size: 11.5)).foregroundStyle(Theme.muted)
+                Text(t("settings.words.hint")).font(.dpm(size: 11.5)).foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 5)
             }
         }
         .padding(.horizontal, 12).padding(.vertical, 9)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.panelRaised.opacity(0.45), in: RoundedRectangle(cornerRadius: 10))
+        .background(Theme.panelRaised.opacity(0.45), in: Rounded(14))
     }
 
     private func line(_ i: Int) -> some View {
@@ -379,9 +392,9 @@ private struct OwnWords: View {
         }
         return VStack(alignment: .leading, spacing: 3) {
             HStack(spacing: 4) {
-                Text("{").foregroundStyle(Theme.amber)
+                Text("{").foregroundStyle(Theme.accentText)
                 box(text(\.name), t("settings.words.name"), width: 150, marked: !issue.isNull)
-                Text("}").foregroundStyle(Theme.amber)
+                Text("}").foregroundStyle(Theme.accentText)
                 box(text(\.example), t("settings.words.example"), width: 170, marked: false)
                     .padding(.leading, 8)
                 Button {
@@ -395,9 +408,9 @@ private struct OwnWords: View {
                 .help(t("settings.words.remove"))
                 .accessibilityLabel(t("settings.words.remove"))
             }
-            .font(.system(size: 13, weight: .medium, design: .monospaced))
+            .font(.dpm(size: 13, weight: .medium, design: .monospaced))
             if !issue.isNull {
-                Text(Sentences.issue(issue)).font(.system(size: 11.5)).foregroundStyle(Theme.amber)
+                Text(Sentences.issue(issue)).font(.dpm(size: 11.5)).foregroundStyle(Theme.warn)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -406,12 +419,12 @@ private struct OwnWords: View {
     private func box(_ text: Binding<String>, _ prompt: String, width: Double, marked: Bool) -> some View {
         TextField("", text: text, prompt: Text(prompt).foregroundStyle(Theme.borderStrong))
             .textFieldStyle(.plain)
-            .font(.system(size: 12.5, design: .monospaced))
+            .font(.dpm(size: 12.5, design: .monospaced))
             .padding(.horizontal, 8).padding(.vertical, 5)
             .frame(width: width)
-            .background(Theme.background, in: RoundedRectangle(cornerRadius: 7))
-            .overlay(RoundedRectangle(cornerRadius: 7)
-                .stroke(marked ? Theme.amber : Theme.border, lineWidth: marked ? 1.5 : 1))
+            .background(Theme.background, in: Rounded(10))
+            .overlay(Rounded(10)
+                .stroke(marked ? Theme.warn : Theme.border, lineWidth: marked ? 1.5 : 1))
             .accessibilityLabel(prompt)
     }
 }
@@ -430,14 +443,14 @@ struct Switch: View {
     var body: some View {
         Button { on.toggle() } label: {
             HStack(spacing: 8) {
-                Capsule().fill(on ? Theme.amber : Theme.background)
-                    .overlay(Capsule().stroke(on ? Theme.amber : Theme.borderStrong, lineWidth: 1))
+                Capsule().fill(on ? Theme.accent : Theme.background)
+                    .overlay(Rounded(999).stroke(on ? Theme.accent : Theme.borderStrong, lineWidth: 1))
                     .frame(width: 32, height: 18)
                     .overlay(alignment: on ? .trailing : .leading) {
-                        Circle().fill(on ? Theme.amberInk : Theme.muted)
+                        Circle().fill(on ? Theme.accentInk : Theme.muted)
                             .frame(width: 12, height: 12).padding(.horizontal, 3)
                     }
-                Text(label).font(.system(size: 12.5)).foregroundStyle(on ? Theme.text : Theme.muted)
+                Text(label).font(.dpm(size: 12.5)).foregroundStyle(on ? Theme.text : Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .contentShape(Rectangle())
@@ -461,16 +474,16 @@ struct PickMenu<Items: View>: View {
     var body: some View {
         Menu { items } label: {
             HStack(spacing: 6) {
-                Text(label).font(.system(size: small ? 11.5 : 13, weight: .medium)).lineLimit(1)
+                Text(label).font(.dpm(size: small ? 11.5 : 13, weight: .medium)).lineLimit(1)
                     .truncationMode(.middle)
                 Image(systemName: "chevron.up.chevron.down")
                     .font(.system(size: small ? 8 : 9, weight: .semibold))
             }
             .foregroundStyle(Theme.text)
             .padding(.horizontal, small ? 8 : 11).padding(.vertical, small ? 4 : 7)
-            .background(small ? Theme.background : Theme.panel, in: RoundedRectangle(cornerRadius: 8))
-            .overlay(RoundedRectangle(cornerRadius: 8)
-                .stroke(marked ? Theme.amber : Theme.border, lineWidth: marked ? 1.5 : 1))
+            .background(small ? Theme.background : Theme.panel, in: Rounded(12))
+            .overlay(Rounded(12)
+                .stroke(marked ? Theme.warn : Theme.border, lineWidth: marked ? 1.5 : 1))
             .contentShape(Rectangle())
         }
         .menuStyle(.button)
@@ -495,7 +508,9 @@ private struct DriveRow: View {
         model.shown["drives"].array.first { $0["role"].string == role } ?? .null
     }
 
-    private var missing: Bool { !model.issue(field).isNull }
+    private var missing: Bool {
+        !model.issue(field).isNull && !(model.asksJob && model.issue(field)["code"].string == "missing")
+    }
     /// macOS will not let Muninn open it (decision 59): said as such, never as away.
     private var refused: Bool { !choice.isEmpty && status["problem_code"].string == "not_permitted" }
     private var away: Bool { !choice.isEmpty && !status.isNull && !status["connected"].bool && !refused }
@@ -503,7 +518,7 @@ private struct DriveRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
             HStack(spacing: 10) {
-                Text(label).font(.system(size: 13)).foregroundStyle(Theme.muted)
+                Text(label).font(.dpm(size: 13)).foregroundStyle(Theme.muted)
                     .frame(width: 168, alignment: .leading)
                 PickMenu(label: choice.isEmpty ? t(canBeNone ? "settings.drive.none" : "settings.drive.choose")
                          : choice.label, marked: missing || away || refused) {
@@ -523,14 +538,14 @@ private struct DriveRow: View {
                 }
                 if !choice.isEmpty && !status.isNull {
                     Circle().fill(status["connected"].bool ? Theme.green : Color.clear)
-                        .overlay(Circle().stroke(status["connected"].bool ? Theme.green : Theme.amber,
+                        .overlay(Circle().stroke(status["connected"].bool ? Theme.green : Theme.warn,
                                                  lineWidth: 1.5))
                         .frame(width: 8, height: 8)
                 }
                 Spacer(minLength: 0)
             }
-            Text(note).font(.system(size: 12))
-                .foregroundStyle(missing || away || refused ? Theme.amber : Theme.muted)
+            Text(note).font(.dpm(size: 12))
+                .foregroundStyle(missing || away || refused ? Theme.warn : Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.leading, 178)
             if refused && !missing {
@@ -576,7 +591,7 @@ private struct FileNames: View {
         let day = Words.day(layout["day"].string)
         let renames = model.draft.renamePhotos || model.draft.renameVideos
         return VStack(alignment: .leading, spacing: 10) {
-            Text(t("settings.names.lead")).font(.system(size: 12.5)).foregroundStyle(Theme.muted)
+            Text(t("settings.names.lead")).font(.dpm(size: 12.5)).foregroundStyle(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)
             if renames {
                 Legend(lines: [("{current_filename}", t("settings.legend.name")),
@@ -597,14 +612,14 @@ private struct FileNames: View {
                     Text(t("settings.names.sidecars"))
                     Text(t("settings.names.skip"))
                 }
-                .font(.system(size: 11.5)).foregroundStyle(Theme.muted)
+                .font(.dpm(size: 11.5)).foregroundStyle(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)
             }
         }
         .padding(.horizontal, 12).padding(.vertical, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.panel, in: RoundedRectangle(cornerRadius: 10))
-        .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.border, lineWidth: 1))
+        .background(Theme.panel, in: Rounded(14))
+        .overlay(Rounded(14).stroke(Theme.border, lineWidth: 1))
     }
 
     /// The file name the engine makes for the example, without its folders.
@@ -621,12 +636,12 @@ private struct FileNames: View {
             Image(systemName: symbol).font(.system(size: 13, weight: .medium))
                 .foregroundStyle(Theme.teal).frame(width: 18, height: 20)
                 .accessibilityHidden(true)
-            Text(label).font(.system(size: 12.5, weight: .semibold))
+            Text(label).font(.dpm(size: 12.5, weight: .semibold))
                 .frame(width: 62, alignment: .leading).padding(.top, 2)
             VStack(alignment: .leading, spacing: 5) {
                 Switch(on: on, label: t("settings.names.rename")).padding(.top, 1)
                 if !on.wrappedValue {
-                    Text(kept).font(.system(size: 11.5)).foregroundStyle(Theme.muted)
+                    Text(kept).font(.dpm(size: 11.5)).foregroundStyle(Theme.muted)
                         .fixedSize(horizontal: false, vertical: true).padding(.leading, 2)
                 } else {
                     pattern(label: label, issue: issue, text: text, example: example)
@@ -642,19 +657,19 @@ private struct FileNames: View {
             VStack(alignment: .leading, spacing: 3) {
                 TextField("", text: text)
                     .textFieldStyle(.plain)
-                    .font(.system(size: 12.5, design: .monospaced))
+                    .font(.dpm(size: 12.5, design: .monospaced))
                     .padding(.horizontal, 8).padding(.vertical, 5)
                     // As wide as the name in it, so that a pattern is never cut.
                     .frame(width: min(max(Double(text.wrappedValue.count) * 7.6 + 26, 110), 330))
-                    .background(Theme.background, in: RoundedRectangle(cornerRadius: 7))
-                    .overlay(RoundedRectangle(cornerRadius: 7)
-                        .stroke(issue.isNull ? Theme.border : Theme.amber, lineWidth: issue.isNull ? 1 : 1.5))
+                    .background(Theme.background, in: Rounded(10))
+                    .overlay(Rounded(10)
+                        .stroke(issue.isNull ? Theme.border : Theme.warn, lineWidth: issue.isNull ? 1 : 1.5))
                     .accessibilityLabel(label)
                 if !issue.isNull {
-                    Text(Sentences.issue(issue)).font(.system(size: 11.5)).foregroundStyle(Theme.amber)
+                    Text(Sentences.issue(issue)).font(.dpm(size: 11.5)).foregroundStyle(Theme.warn)
                         .fixedSize(horizontal: false, vertical: true).padding(.leading, 2)
                 } else if !example.isEmpty {
-                    Text(example).font(.system(size: 11).italic()).foregroundStyle(Theme.teal)
+                    Text(example).font(.dpm(size: 11).italic()).foregroundStyle(Theme.teal)
                         .fixedSize(horizontal: false, vertical: true).padding(.leading, 2)
                 }
             }
@@ -672,8 +687,8 @@ private struct CleanImportTakes: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .top, spacing: 8) {
                 Image(systemName: "info.circle").font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(Theme.amber).padding(.top, 1).accessibilityHidden(true)
-                Text(t("settings.takes.lead")).font(.system(size: 12.5)).foregroundStyle(Theme.text)
+                    .foregroundStyle(Theme.accentText).padding(.top, 1).accessibilityHidden(true)
+                Text(t("settings.takes.lead")).font(.dpm(size: 12.5)).foregroundStyle(Theme.text)
                     .fixedSize(horizontal: false, vertical: true)
             }
             // "Ask where to import": the main inbox or a project folder, each time.
@@ -686,16 +701,16 @@ private struct CleanImportTakes: View {
                     Image(systemName: "folder").font(.system(size: 11)).accessibilityHidden(true)
                     Text(t(model.draft.projectFolders ? "settings.where.uses" : "settings.where.off",
                            ["section": t("settings.folders.title")]))
-                        .font(.system(size: 11.5))
+                        .font(.dpm(size: 11.5))
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                .foregroundStyle(model.draft.projectFolders || !model.draft.askWhere ? Theme.muted : Theme.amber)
+                .foregroundStyle(model.draft.projectFolders || !model.draft.askWhere ? Theme.muted : Theme.warn)
             }
             group(symbol: "star", title: t("settings.takes.marked"),
                   help: t("settings.takes.marked.help", [
                     "to_import": Words.whole(model.draft.toImport)])) {
                 HStack(spacing: 8) {
-                    Text(t("settings.takes.stars")).font(.system(size: 12.5))
+                    Text(t("settings.takes.stars")).font(.dpm(size: 12.5))
                         .foregroundStyle(model.draft.starsMin > 0 ? Theme.text : Theme.muted)
                     PickMenu(label: Self.stars(model.draft.starsMin),
                              marked: !model.issue("picks.stars_min").isNull, small: true) {
@@ -724,8 +739,8 @@ private struct CleanImportTakes: View {
         }
         .padding(.horizontal, 12).padding(.vertical, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.panel, in: RoundedRectangle(cornerRadius: 10))
-        .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.border, lineWidth: 1))
+        .background(Theme.panel, in: Rounded(14))
+        .overlay(Rounded(14).stroke(Theme.border, lineWidth: 1))
     }
 
     private func group<Content: View>(symbol: String, title: String, help: String,
@@ -735,10 +750,10 @@ private struct CleanImportTakes: View {
                 .foregroundStyle(Theme.teal).frame(width: 18, height: 18)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 7) {
-                Text(title).font(.system(size: 12.5, weight: .semibold))
+                Text(title).font(.dpm(size: 12.5, weight: .semibold))
                     .fixedSize(horizontal: false, vertical: true)
                 content()
-                Text(help).font(.system(size: 11.5)).foregroundStyle(Theme.muted)
+                Text(help).font(.dpm(size: 11.5)).foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
@@ -804,7 +819,7 @@ private struct ProjectPhotos: View {
             HStack(spacing: 8) {
                 Image(systemName: "photo.on.rectangle").font(.system(size: 12, weight: .medium))
                     .foregroundStyle(Theme.teal).frame(width: 18).accessibilityHidden(true)
-                Text(t("settings.project_photos.label")).font(.system(size: 12.5, weight: .semibold))
+                Text(t("settings.project_photos.label")).font(.dpm(size: 12.5, weight: .semibold))
                     .fixedSize(horizontal: false, vertical: true)
                 PickMenu(label: t(straight ? "settings.project_photos.folder" : "settings.project_photos.inbox",
                                   words),
@@ -822,10 +837,10 @@ private struct ProjectPhotos: View {
                 }
                 Text(t(straight ? "settings.project_photos.folder.help" : "settings.project_photos.inbox.help",
                        words))
-                    .font(.system(size: 11.5))
+                    .font(.dpm(size: 11.5))
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .foregroundStyle(straight ? Theme.amber : Theme.muted)
+            .foregroundStyle(straight ? Theme.warn : Theme.muted)
             .padding(.leading, 26)
         }
     }
@@ -861,8 +876,8 @@ private struct FolderTree: View {
         }
         .padding(.horizontal, 12).padding(.vertical, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.panel, in: RoundedRectangle(cornerRadius: 10))
-        .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.border, lineWidth: 1))
+        .background(Theme.panel, in: Rounded(14))
+        .overlay(Rounded(14).stroke(Theme.border, lineWidth: 1))
     }
 
     /// The tree is the engine's own example paths, drawn as folders. The names that are
@@ -1024,19 +1039,19 @@ private struct TreeLine: View {
         let issue = row.field.map { model.issue($0) } ?? .null
         let words = Group {
             if !issue.isNull {
-                Text(Sentences.issue(issue)).foregroundStyle(Theme.amber)
+                Text(Sentences.issue(issue)).foregroundStyle(Theme.warn)
                     .fixedSize(horizontal: false, vertical: true)
             } else if !row.hint.isEmpty {
                 Text(row.hint).foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .font(.system(size: 11.5))
+        .font(.dpm(size: 11.5))
         VStack(alignment: .leading, spacing: 6) {
         if row.kind == .question {
             // A choice, not a folder: at the left, where a folder's picture would be.
             HStack(alignment: .top, spacing: 10) {
-                projects.font(.system(size: 11.5))
+                projects.font(.dpm(size: 11.5))
                 words.padding(.top, 5)
                 Spacer(minLength: 0)
             }
@@ -1058,21 +1073,21 @@ private struct TreeLine: View {
         } else {
         HStack(alignment: .top, spacing: 8) {
             Image(systemName: icon).font(.system(size: 13, weight: .medium))
-                .foregroundStyle(row.kind == .drive ? Theme.amber : Theme.teal)
+                .foregroundStyle(row.kind == .drive ? Theme.accentText : Theme.teal)
                 .frame(width: 18, height: 27)
             if let text = row.text {
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 2) {
                     TextField("", text: text)
                         .textFieldStyle(.plain)
-                        .font(.system(size: 12.5, design: .monospaced))
+                        .font(.dpm(size: 12.5, design: .monospaced))
                         .padding(.horizontal, 8).padding(.vertical, 5)
                         // As wide as the name in it, so that a pattern is never cut. A long
                         // one, such as a template with words of one's own, gets the line.
                         .frame(width: min(max(Self.need(text.wrappedValue), 110), wide ? 430 : 250))
-                        .background(Theme.background, in: RoundedRectangle(cornerRadius: 7))
-                        .overlay(RoundedRectangle(cornerRadius: 7)
-                            .stroke(issue.isNull ? Theme.border : Theme.amber, lineWidth: issue.isNull ? 1 : 1.5))
+                        .background(Theme.background, in: Rounded(10))
+                        .overlay(Rounded(10)
+                            .stroke(issue.isNull ? Theme.border : Theme.warn, lineWidth: issue.isNull ? 1 : 1.5))
                         .accessibilityLabel(row.remove == nil ? row.hint : t("settings.tree.more"))
                     // A folder the person added can be taken off the list again.
                     if let remove = row.remove {
@@ -1089,7 +1104,7 @@ private struct TreeLine: View {
                     // What the pattern in the box gives, right under it: it follows the typing.
                     if !row.example.isEmpty && issue.isNull {
                         Text(t("settings.tree.example", ["name": Words.whole(row.example)]))
-                            .font(.system(size: 11).italic())
+                            .font(.dpm(size: 11).italic())
                             .foregroundStyle(Theme.teal)
                             .lineLimit(1).fixedSize()
                             .padding(.leading, 2)
@@ -1100,14 +1115,14 @@ private struct TreeLine: View {
             } else {
                 VStack(alignment: .leading, spacing: 0) {
                     Text(Words.whole(row.name))
-                        .font(row.kind == .drive ? .system(size: 13.5, weight: .semibold)
-                              : .system(size: 12.5, design: .monospaced))
+                        .font(row.kind == .drive ? .dpm(size: 13.5, weight: .semibold)
+                              : .dpm(size: 12.5, design: .monospaced))
                         .foregroundStyle(row.kind == .drive ? Theme.text : Theme.muted)
                         .padding(.vertical, 5)
                     // A stand-in such as "Camera A": the name the folder really gets.
                     if !row.example.isEmpty {
                         Text(t("settings.tree.example", ["name": Words.whole(row.example)]))
-                            .font(.system(size: 11).italic())
+                            .font(.dpm(size: 11).italic())
                             .foregroundStyle(Theme.teal)
                             .lineLimit(1).fixedSize()
                     }
@@ -1117,7 +1132,7 @@ private struct TreeLine: View {
             Spacer(minLength: 0)
         }
         // The choice of camera folders: under the day's name, where the tree goes on.
-        if row.cameras { cameras.font(.system(size: 11.5)).padding(.leading, 26) }
+        if row.cameras { cameras.font(.dpm(size: 11.5)).padding(.leading, 26) }
         }
         }
         .padding(.vertical, 4)

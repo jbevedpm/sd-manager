@@ -283,6 +283,19 @@ search and an `NSOpenPanel` for any other folder), "Create and import" (the
 "New project folder" screen with `projectForImport`), and the home rows with
 "Mark as done" and Undo (`ProjectRow`, `DoneToast`), all in `Projects.swift`.
 
+## Importing for a job
+
+With `import.ask_job` (profile `sd-manager`, the one of the app), an import belongs to a client and a job (decision 60).
+`planner.check_job` reads the answer, `planner.job_day_folder` names the folders from
+`folders.job_folder`, `job_photos` and `job_videos`, and `Engine.jobs` reads the last jobs
+back from the ledger. The window asks on one screen, `JobScreen` in `Jobs.swift`: disk,
+client (from the list, or typed, kept or for this job only), job and date, with the folders
+the engine names (`job_folder`). The disk chosen becomes the working drive of the settings,
+and is the one offered with the next card. `CardState` shows red, yellow or green (decision
+61), and `HddCopy` offers the HDD once everything is on the SSD.
+
+The team's profile is applied by the window at a first start, when nothing is set yet.
+
 ## The window
 
 `app/` is a Swift package (SwiftUI, macOS 14+, no other package). It holds no
@@ -301,6 +314,7 @@ built from the engine's codes and counts.
 | `Projects.swift` | importing into a project: "Where should this card go?" (`WhereQuestion`), the list of project folders with a search and Finder (`PickScreen`), the home rows with "Hide for now" and Undo (`ProjectRow`, `DoneToast`; the engine's `project_done`) |
 | `DiskImagePicture.swift` | the picture behind the window of the disk image people download (`PTLMuninn --dmg-background`) |
 | `SettingsScreen.swift` | the two drives, what the backup drive gets (the card as it is, or each import in the same folders) and when it is copied, the words between braces, the file names (per kind, a switch "Rename on import" and, while it is on, the box to type how with the engine's example under it), the tree of the working drive (the words between braces inside its box, folders typed in place, the engine's example under each pattern, the choice of camera folders, the Videos Inbox, the project folder with its two folders, the folders added to every new one, the words of your own, "In a project, photos go to" (`ProjectPhotos`) and the choice of having project folders at all), what a clean import takes (with "Ask where to import") (what makes a photo a rated or marked one, older photos and videos, the XML files of clips, under a line that says a field backup takes the whole card), the language |
+| `Brand.swift`, `SDMark.swift` | The mark (an SD card, also drawn on the icon and the disk image) and the name, Inter (`Font.dpm`), the ground with its blue light, rounded boxes, and `Brand.ravens`: off, so no raven below is drawn except in its own trials and films (decision 62) |
 | `Raven.swift` | the raven, the card and the drive drawn from the icon's outlines: the short flight on the starting screen, the progress bar of a copy (`RavenBar`, drawn by `BarPicture`, following the engine through `BarFlight`), and the turn round the card or the drive while it is read (`RavenOrbit`); the last two draw the welcome's raven |
 | `Pacing.swift` | made-up words of the engine in the rhythm of a real copy (`EngineFeed`), for the films and `--pacing`, the trial that measures how evenly the moving ravens are drawn |
 | `Landing.swift` | the landing page's pictures and films (`--landing`), with their made-up card and drives |
@@ -422,7 +436,7 @@ the drive a run writes to (`AppModel.targetName`), from the run's `to`.
 note for the translator. `t("key", ["n": 3, "drive": name])` fills the named
 placeholders. `app/check_strings.py` runs at each build: it fails when the
 code asks for a sentence that is missing, when a sentence is no longer used,
-when a sentence lacks one of the seven languages, when a translation changes
+when a sentence lacks one of the two languages, when a translation changes
 a placeholder or lacks a plural form, or when it holds an em dash.
 `python3 app/check_strings.py --report` shows how much of each language is
 done.
@@ -686,7 +700,9 @@ keeps how it ended (an exit status, a signal, no answer) and the last 2,000
 characters of its standard error. When the app's own Python fails it, no
 other Python is tried (decision 58): the error `own_python` carries the
 reason to the failure screen. Every step,
-and how to publish, is in [RELEASING.md](RELEASING.md).
+is in [RELEASING.md](RELEASING.md), and in Spanish for SD Manager in
+[ENTREGA.md](ENTREGA.md). Its source goes inside the app
+(`Contents/Resources/SD-Manager-<version>-source.zip`), as the GPL asks.
 
 ### Opening when a card goes in
 
@@ -736,6 +752,11 @@ in the background and asks before installing. The install itself happens when
 the app quits, as Sparkle always does.
 
 ### How the window is checked
+
+`PTLMuninn --job-trial` (`JobTrial.swift`) brings a scratch card in for a job, onto disk
+images made for the trial, then copies it to a second one: the state must go from yellow to
+green. The pictures `50-` to `57-` are the screens of a job.
+
 
 - `PTLMuninn --snapshot <folder> [--language fr]` draws every screen with
   made-up answers into PNG files, and `--film <folder>` writes the four

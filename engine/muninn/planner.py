@@ -16,13 +16,13 @@ from datetime import date
 from pathlib import Path, PurePosixPath
 from typing import Any, Callable
 
-from .cards import RAW_EXTS, group_key, lead_order
-from .config import (Settings, date_values, fill_folder_part, format_date_pattern,
-                     month_folder_parts, split_rel)
+from .cards import RAW_EXTS, group_key, is_recorded, lead_order
+from .config import (ACRONYM, Settings, date_values, fill_folder_part, folder_name, format_date_pattern,
+                     month_folder_parts, split_rel, tidy_text)
 from .errors import ConfigError
 from .hashing import hash_file, quick_fingerprint
 from .ledger import PRESENT_STATES, WORKING_ROLES, Ledger
-from .metadata import merge_marks, mtime_capture
+from .metadata import clock_unset, merge_marks, mtime_capture
 from .model import KIND_AUX, KIND_PHOTO, KIND_SIDECAR, KIND_VIDEO, Meta, Source, SourceFile
 from .picks import pick_reasons
 from .platform import PlatformAdapter, Volume
@@ -52,6 +52,10 @@ class PlanOptions:
     # on, else the inboxes), "" = the inboxes, or a folder of the working drive (a
     # project), as a path inside the drive.
     into: str | None = None
+    # The job a clean import is for (decision 60): {"client": its name in the settings,
+    # "name": what the job is called, "date": the day it is filed under}. None = not
+    # answered (asked when import.ask_job is on).
+    job: dict | None = None
     # The copy on the backup drive (decision 49): "card" = the card as it is, in a folder
     # of Card Backups; "import" = the files the import brought in, in the same folders
     # and under the same names as on the working drive. "" = as the settings say
@@ -210,9 +214,10 @@ def file_status(f: SourceFile, ledger: Ledger, full_check=None) -> str:
 def build_plan(source: Source, files: list[SourceFile], settings: Settings, ledger: Ledger,
                adapter: PlatformAdapter, dest_root: Path, dest_volume: Volume | None,
                options: PlanOptions, today: date, into: dict | None = None,
-               place_of: Callable[[Any], str] | None = None) -> Plan:
+               place_of: Callable[[Any], str] | None = None, job: dict | None = None) -> Plan:
     """``into``: a clean import into a project, with the folders that get its photos and
     its clips, as parts of paths inside the drive: {"photos": (...), "videos": (...)}.
+    ``job``: a clean import for a job, as ``check_job`` gives it.
     ``place_of``: for the copy on the backup drive with the import's folders, where the
     import put a file (from its ledger row), inside the working drive, or ""."""
     plan = Plan(mode=options.mode, source=source, options=options, dest_root=Path(dest_root),
@@ -222,7 +227,7 @@ def build_plan(source: Source, files: list[SourceFile], settings: Settings, ledg
     elif options.mode == MODE_BACKUP:
         _plan_field_backup(plan, files, settings, ledger, today)
     else:
-        _plan_clean_import(plan, files, settings, ledger, adapter, today, into)
+        _plan_clean_import(plan, files, settings, ledger, adapter, today, into, job)
     _check_never_into_source(plan)
     _check_space(plan, adapter)
     return plan
@@ -359,7 +364,8 @@ def _working_copy_seen(ledger: Ledger, file_id: int | None, volume_key: str,
 
 
 def _plan_clean_import(plan: Plan, files: list[SourceFile], settings: Settings, ledger: Ledger,
-                       adapter: PlatformAdapter, today: date, into: dict | None = None) -> None:
+                       adapter: PlatformAdapter, today: date, into: dict | None = None,
+                       job: dict | None = None) -> None:
     options = plan.options
     by_rel = {f.rel: f for f in files}
     include_old = options.include_old
@@ -439,7 +445,8 @@ def _plan_clean_import(plan: Plan, files: list[SourceFile], settings: Settings, 
     # project an import goes into, with the same To Cull and To Import folders (decision
     # 57). None: into a project's photo folder (decision 46), where marks change nothing,
     # so whether the card was culled is not asked.
-    photo_inbox = (into.get("inbox") or None) if into else inbox
+    # None too for a job (decision 60): its photos go into the folder of their day.
+    photo_inbox = None if job else (into.get("inbox") or None) if into else inbox
     ask_culled = (settings["import"]["ask_already_culled"] and options.already_culled is None
                   and pick_groups > 0 and photo_inbox is not None)
     culled = bool(options.already_culled)
@@ -449,8 +456,18 @@ def _plan_clean_import(plan: Plan, files: list[SourceFile], settings: Settings, 
         to_copy = [m for m in members if items[m.rel].action == "copy"]
         if to_copy:
             ymd = _ymd(lead)
+            if job and clock_unset(capture_of(lead)[0]):
+                # The camera's clock was never set: the day of the job is the best known.
+                ymd = tuple(int(n) for n in job["date"].split("-"))
+                for m in to_copy:
+                    items[m.rel].warnings.append("the camera's clock was not set: "
+                                                 "filed under the date of the job")
             is_pick = items[lead.rel].is_pick
-            if lead.kind == KIND_PHOTO and photo_inbox is not None:
+            if job:
+                folder = job_day_folder(settings, job, lead.kind, ymd)
+                if lead.kind == KIND_VIDEO:
+                    folder = (*folder, *_camera_folder(settings, lead))
+            elif lead.kind == KIND_PHOTO and photo_inbox is not None:
                 if culled and is_pick and settings["import"]["picks_by_month"]:
                     folder = (*photo_inbox, *settings.folder("to_import"),
                               _month_name(settings, ymd, today))
@@ -463,6 +480,12 @@ def _plan_clean_import(plan: Plan, files: list[SourceFile], settings: Settings, 
             else:
                 folder = _video_folder(settings, ymd, lead)
             _name_group(lead, to_copy, side, items, folder, ymd, settings, namer, ledger)
+        for s in side:
+            if s.rel not in items and is_recorded(s) and items[s.parent_rel].status == "imported":
+                late = _late_recorded(s, by_rel[s.parent_rel], ledger, volume_key, plan.dest_root,
+                                      namer)
+                if late:
+                    items[s.rel] = late
         for m in members:
             plan.items.append(items[m.rel])
             for s in side:
@@ -622,6 +645,11 @@ def _video_folder(settings: Settings, ymd: tuple[int, int, int],
     its camera when the settings keep cameras apart. No project is asked for."""
     folder = (*settings.folder("videos_inbox"), *settings.folder("to_organize"),
               _day_folder(settings, ymd))
+    return (*folder, *_camera_folder(settings, lead))
+
+
+def _camera_folder(settings: Settings, lead: SourceFile) -> tuple[str, ...]:
+    """The folder of the clip's camera, or none when cameras are not kept apart."""
     cams = settings["video_cameras"]
     mode = cams["mode"]
     make = lead.meta.make.strip()
@@ -633,9 +661,80 @@ def _video_folder(settings: Settings, ymd: tuple[int, int, int],
             if is_action:
                 name = next(a for a in cams["action_makes"] if make.lower().startswith(a.lower()))
             else:
-                name = lead.meta.model or "Unknown camera"
-        folder = (*folder, safe_component(name))
-    return folder
+                name = lead.meta.model or make or str(cams.get("unknown") or "Unknown camera")
+        return (safe_component(name),)
+    return ()
+
+
+# ---- a job (decision 60) -------------------------------------------------------------
+
+def check_job(settings: Settings, job: dict) -> dict:
+    """A job as it was answered, checked: its client is one of the settings, its name can
+    be a folder, its date is a day. With ``folder``, its place inside the drive."""
+    wanted = tidy_text(job.get("client")).casefold()
+    client = next((c for c in settings.clients() if c["name"] and c["name"].casefold() == wanted),
+                  None)
+    if client is None and tidy_text(job.get("acronym")):
+        # A client of one job only: it comes with its acronym and is not in the settings.
+        client = {"name": folder_name(job.get("client")),
+                  "acronym": tidy_text(job.get("acronym")).upper()}
+        if not client["name"]:
+            raise ConfigError("The client has no name", ui_reason="job_client")
+        if not ACRONYM.match(client["acronym"]):
+            raise ConfigError("An acronym is 2 to 8 letters or digits", ui_reason="job_acronym")
+        if any(c["acronym"] == client["acronym"] for c in settings.clients()):
+            raise ConfigError(f"The acronym {client['acronym']} belongs to another client",
+                              ui_reason="job_acronym_taken")
+    if client is None:
+        raise ConfigError(f"There is no client called {job.get('client')!r}", ui_reason="job_client")
+    name = folder_name(job.get("name"))
+    if not name:
+        raise ConfigError("The job has no name", ui_reason="job_name")
+    try:
+        day = date.fromisoformat(str(job.get("date") or ""))
+    except ValueError as exc:
+        raise ConfigError(f"A day is written like 2026-12-24, not {job.get('date')!r}",
+                          ui_reason="job_date") from exc
+    out = {"client": client["name"], "acronym": client["acronym"], "name": name,
+           "date": day.isoformat()}
+    out["folder"] = "/".join(_job_parts(settings, "job_folder", out, (day.year, day.month, day.day)))
+    return out
+
+
+def _job_parts(settings: Settings, key: str, job: dict, ymd: tuple[int, int, int]) -> tuple[str, ...]:
+    folders = settings["folders"]
+    words = {"client": folder_name(job["client"]), "acronym": job["acronym"], "job": job["name"],
+             "month_name": folder_name(folders["month_names"][ymd[1] - 1])}
+    return tuple(folder_name(format_date_pattern(raw, *ymd, **words))
+                 for raw in split_rel(str(folders[key])))
+
+
+def job_day_folder(settings: Settings, job: dict, kind: str,
+                   ymd: tuple[int, int, int]) -> tuple[str, ...]:
+    """Where the photos or the videos of one day of a job go, inside the drive. The day is
+    the one the file was captured, the job's own folder is the one of the job's date: a
+    job that goes past midnight, or past the end of the year, stays in one place."""
+    return (*job["folder"].split("/"),
+            *_job_parts(settings, "job_photos" if kind == KIND_PHOTO else "job_videos", job, ymd))
+
+
+def plan_days(plan: "Plan") -> list[dict]:
+    """The days of capture of what a plan brings in, with how many of each kind."""
+    days: dict[str, dict] = {}
+    for i in plan.items:
+        if i.kind in (KIND_PHOTO, KIND_VIDEO) and i.action in ("copy", "adopt") and i.capture \
+                and not clock_unset(i.capture):
+            row = days.setdefault(i.capture[:10], {"day": i.capture[:10], "photos": 0, "videos": 0})
+            row["photos" if i.kind == KIND_PHOTO else "videos"] += 1
+    return [days[d] for d in sorted(days)]
+
+
+def plan_undated(plan: "Plan") -> dict:
+    """What a plan brings in from a camera whose clock was not set, with how many of each
+    kind. For a job, it is filed under the job's date."""
+    lost = [i for i in plan.items if i.action in ("copy", "adopt") and clock_unset(i.capture)]
+    return {"photos": sum(1 for i in lost if i.kind == KIND_PHOTO),
+            "videos": sum(1 for i in lost if i.kind == KIND_VIDEO)}
 
 
 def _already_named(pattern: str, ymd: tuple[int, int, int], stem: str) -> bool:
@@ -698,6 +797,46 @@ def _name_group(lead: SourceFile, to_copy: list[SourceFile], side: list[SourceFi
             pass     # its photo is not copied in this run, so the sidecar stays put too
 
 
+def _late_recorded(s: SourceFile, clip: SourceFile, ledger: Ledger, volume_key: str,
+                   dest_root: Path, namer: _Namer) -> PlanItem | None:
+    """A sound or flight file whose clip is on the working drive already, and which is not:
+    its own copy failed. It goes beside the clip, wherever that is now. None when there is
+    nothing to do."""
+    if not s.quick_fp or clip.file_id is None:
+        return None
+    row = ledger.find_file(s.quick_fp, s.size)
+    if row is not None:
+        s.file_id = int(row["id"])
+        if ledger.status_of(s.file_id) == "imported" and _working_copy_seen(
+                ledger, s.file_id, volume_key, dest_root):
+            return None
+    for c in ledger.copies_of(clip.file_id):
+        if c["role"] not in WORKING_ROLES or c["state"] not in PRESENT_STATES \
+                or c["volume_key"] != volume_key:
+            continue
+        beside = PurePosixPath(c["rel"])
+        if not os.path.lexists(dest_root.joinpath(*beside.parts)):
+            continue
+        n = 1
+        while True:
+            stem = beside.stem if n == 1 else f"{beside.stem}-{n}"
+            dest = str(beside.with_name(stem + member_suffix(s, clip.stem)))
+            state = namer.state(dest, s)
+            if state != "different" or n > 999:
+                break
+            n += 1
+        namer.claim(dest)
+        item = PlanItem(rel=s.rel, kind=s.kind, size=s.size, status="new",
+                        action="adopt" if state == "same" else "copy", capture="", camera="", file=s)
+        item.dest_rel = dest
+        if state == "same":
+            item.reason = "the same file is already there"
+        if n > 1:
+            item.warnings.append(f"another file already has that name: saved as -{n}")
+        return item
+    return None
+
+
 def _travels(sidecar: SourceFile, settings: Settings) -> bool:
     """Does this small file go with its photo or clip? A clip's XML, from any camera,
     only when asked for."""
@@ -713,7 +852,7 @@ def _summary(plan: Plan, pick_groups: int, aux_count: int, inbox: tuple[str, ...
     copying = [i for i in plan.items if i.action == "copy"]
     to_import_prefix = "/".join((*inbox, *settings.folder("to_import"))) + "/"
     to_cull_prefix = "/".join((*inbox, *settings.folder("to_cull"))) + "/"
-    captures = sorted(i.capture for i in going if i.capture)
+    captures = sorted(i.capture for i in going if i.capture and not clock_unset(i.capture))
 
     def n(kind: str, **match) -> int:
         return sum(1 for i in primaries if i.kind == kind

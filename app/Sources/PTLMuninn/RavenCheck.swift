@@ -828,7 +828,7 @@ enum RavenTrial {
         let size = RootView.usual
         let window = NSWindow(contentRect: NSRect(x: 24, y: 60, width: size.width, height: size.height),
                               styleMask: [.titled], backing: .buffered, defer: false)
-        window.title = "PTL Muninn, raven trial"
+        window.title = "SD Manager, raven trial"
         window.appearance = NSAppearance(named: .darkAqua)
         window.isReleasedWhenClosed = false
         window.level = .floating

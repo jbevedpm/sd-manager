@@ -3,7 +3,7 @@
 
     python3 app/check_strings.py                   # fails when something is wrong
     python3 app/check_strings.py --report          # also says how far each language is
-    python3 app/check_strings.py --english-only    # leaves the other six for later
+    python3 app/check_strings.py --english-only    # leaves the Spanish for later
 
 Pierre approved the English on 2026-12-09: since then every language can fail
 the check, as English does. `--english-only` is for a pass where the English
@@ -12,14 +12,14 @@ is being rewritten and the translations wait.
 It reads Resources/Localizable.xcstrings and the Swift sources, and refuses:
 - a sentence the window asks for that is not in the file,
 - a sentence in the file that the window never asks for,
-- a sentence with no translation in one of the seven languages,
+- a sentence with no translation in Spanish or in English,
 - a translation that lost or gained a {word} between braces (a number, a drive name),
 - a translation with the wrong plural forms for its language,
 - an em dash.
 
 It also reads what macOS shows under its question for a card or a folder (decision 59):
 Resources/<language>.lproj/InfoPlist.strings, which must hold the same five sentences in
-each of the seven languages, and the languages the app declares in build.sh.
+both languages, and the languages the app declares in build.sh.
 """
 import json
 import re
@@ -29,10 +29,10 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 CATALOG = HERE / "Resources" / "Localizable.xcstrings"
 SOURCES = HERE / "Sources" / "PTLMuninn"
-LANGUAGES = ["en", "fr", "es", "de", "ja", "zh-Hans", "pt-BR"]
-ONE_FORM = {"ja", "zh-Hans"}            # languages with a single plural form
+LANGUAGES = ["en", "es"]
+ONE_FORM: set[str] = set()              # languages with a single plural form
 # Sentences chosen by a code the engine sends: the window builds their name.
-BY_CODE = ("why.", "stop.", "issue.")
+BY_CODE = ("why.", "stop.", "issue.", "missing.", "job.problem.")
 FILES = {"gif", "png", "json", "icns", "xcstrings"}     # a file name is not a sentence
 PLACEHOLDER = re.compile(r"\{([a-z_]+)\}")
 USAGE_KEYS = {"NSRemovableVolumesUsageDescription", "NSDocumentsFolderUsageDescription",
@@ -43,7 +43,7 @@ INFO_LINE = re.compile(r'^"([A-Za-z]+)" = "([^"]*)";$')
 
 def info_plist_errors() -> list[str]:
     """The sentences of macOS's privacy questions, in each language, and the languages the
-    app says it has: every one of the seven, the same five keys, no em dash."""
+    app says it has: both of them, the same five keys, no em dash."""
     errors = []
     for lang in LANGUAGES:
         path = HERE / "Resources" / f"{lang}.lproj" / "InfoPlist.strings"

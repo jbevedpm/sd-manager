@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- The card watcher of PTL Muninn, registered by the window with SMAppService when
-     "Open Muninn when a memory card goes in" is on. It stays at
+<!-- The card watcher of SD Manager, registered by the window with SMAppService when
+     "Open SD Manager when a memory card goes in" is on. It stays at
      Contents/Library/LaunchAgents/ in the app. -->
 <plist version="1.0">
 <dict>
-    <key>Label</key><string>com.pierretlambert.muninn.cards</string>
+    <key>Label</key><string>com.dpm.sdmanager.cards</string>
     <key>BundleProgram</key><string>Contents/MacOS/muninn-cards</string>
     <key>RunAtLoad</key><true/>
     <key>KeepAlive</key><dict><key>SuccessfulExit</key><false/></dict>

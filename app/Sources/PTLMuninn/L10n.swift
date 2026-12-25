@@ -19,12 +19,7 @@ final class L10n: ObservableObject, @unchecked Sendable {
 
     static let languages = [
         Language(code: "en", name: "English", locale: "en_GB"),
-        Language(code: "fr", name: "Français", locale: "fr_FR"),
-        Language(code: "es", name: "Español", locale: "es_ES"),
-        Language(code: "de", name: "Deutsch", locale: "de_DE"),
-        Language(code: "ja", name: "日本語", locale: "ja_JP"),
-        Language(code: "zh-Hans", name: "简体中文", locale: "zh_Hans_CN"),
-        Language(code: "pt-BR", name: "Português (Brasil)", locale: "pt_BR"),
+        Language(code: "es", name: "Español", locale: "es_AR"),
     ]
 
     private enum Form {
@@ -40,7 +35,7 @@ final class L10n: ObservableObject, @unchecked Sendable {
     var remember = true
 
     /// False while the app works out its language at start: only a person's choice is kept,
-    /// so that an app nobody set a language in keeps following the system.
+    /// so that an app nobody set a language in opens in Spanish.
     private var chosen = false
 
     private var table: [String: [String: Form]] = [:]       // key -> language -> sentence
@@ -52,7 +47,8 @@ final class L10n: ObservableObject, @unchecked Sendable {
         if let saved = UserDefaults.standard.string(forKey: "language"), isReady(saved) {
             language = saved
         } else {
-            language = Self.fromSystem().first(where: isReady) ?? "en"
+            // Spanish until someone picks English, whatever the language of the Mac (decision 65).
+            language = isReady("es") ? "es" : "en"
         }
         chosen = true
     }
@@ -68,16 +64,6 @@ final class L10n: ObservableObject, @unchecked Sendable {
         if code == "en" { return true }
         let done = table.values.filter { $0[code] != nil }.count
         return !table.isEmpty && done * 10 >= table.count * 9
-    }
-
-    /// The languages of this Mac, in its order of preference, as the codes used here.
-    private static func fromSystem() -> [String] {
-        Locale.preferredLanguages.compactMap { tag in
-            let lower = tag.lowercased()
-            if lower.hasPrefix("zh") { return lower.contains("hant") ? nil : "zh-Hans" }
-            if lower.hasPrefix("pt") { return "pt-BR" }
-            return languages.first { lower.hasPrefix($0.code.lowercased()) }?.code
-        }
     }
 
     // ---- reading the catalog ---------------------------------------------------------

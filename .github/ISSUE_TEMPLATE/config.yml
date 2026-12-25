@@ -1,5 +1,5 @@
 blank_issues_enabled: true
 contact_links:
-  - name: Download the latest version
-    url: https://github.com/commandantp/PTL-Muninn/releases/latest
-    about: A problem may already be fixed in the newest PTL Muninn.
+  - name: Descargar la última versión
+    url: https://github.com/jbevedpm/sd-manager/releases/latest
+    about: Puede que el problema ya esté resuelto.

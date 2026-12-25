@@ -1,10 +1,12 @@
-PTL Muninn: software included in the app
-=========================================
+SD Manager: software included in the app
+========================================
 
-PTL Muninn is free software under the GNU General Public License v3.0. Its
-source code is at https://github.com/commandantp/PTL-Muninn.
+SD Manager is a modified version of PTL Muninn, by Pierre T. Lambert
+(https://github.com/commandantp/PTL-Muninn). Both are free software under the
+GNU General Public License v3.0. The complete source code of this copy is
+inside the app, in Contents/Resources, in the file that ends in -source.zip.
 
-The downloadable PTL Muninn carries three programs made by others, so that
+SD Manager carries three programs made by others, so that
 nothing has to be installed. None is modified: some parts of Python that the
 engine never uses, and the two services of Sparkle that only apps in the
 sandbox need, are only left out.
@@ -14,13 +16,13 @@ sandbox need, are only left out.
 
 Python 3.14, as built by the python-build-standalone project
 (https://github.com/astral-sh/python-build-standalone). It runs the engine of
-PTL Muninn. Parts of it that the engine never uses (the Tk windows, IDLE, pip,
+SD Manager. Parts of it that the engine never uses (the Tk windows, IDLE, pip,
 the demos, the files used to build extensions) are left out.
 
 Python is under the Python Software Foundation License Version 2. Its full
 license text is inside the app, at:
 
-    PTL Muninn.app/Contents/Resources/python/lib/python3.14/LICENSE.txt
+    SD Manager.app/Contents/Resources/python/lib/python3.14/LICENSE.txt
 
 and at https://docs.python.org/3/license.html, which also lists the licenses
 of the software incorporated into Python.
@@ -40,7 +42,7 @@ This build of Python includes these libraries, each under its own license:
 2. ExifTool
 -----------
 
-ExifTool by Phil Harvey (https://exiftool.org). PTL Muninn uses it to read the
+ExifTool by Phil Harvey (https://exiftool.org). SD Manager uses it to read the
 date, the rating and the labels of photos and clips. It only ever reads.
 
     Copyright 2003-2026, Phil Harvey
@@ -50,15 +52,15 @@ date, the rating and the labels of photos and clips. It only ever reads.
 
 ExifTool's own README, with this notice, is inside the app, at:
 
-    PTL Muninn.app/Contents/Resources/exiftool/README
+    SD Manager.app/Contents/Resources/exiftool/README
 
 ExifTool runs with the Perl that comes with macOS.
 
 3. Sparkle
 ----------
 
-Sparkle 2 (https://sparkle-project.org), the updater of PTL Muninn: it finds a
-newer version, checks its signature, and installs it when you agree.
+Sparkle 2 (https://sparkle-project.org), the updater of PTL Muninn. In SD Manager
+it has no address to look at and does nothing.
 
     Copyright (c) 2006-2013 Andy Matuschak, and the other authors listed in
     its license.
@@ -67,6 +69,15 @@ Sparkle is under the MIT License, and includes code under the licenses listed
 after it (bsdiff, sais-lite, ed25519 and others). Its full license text is
 inside the app, at:
 
-    PTL Muninn.app/Contents/Resources/Sparkle-LICENSE.txt
+    SD Manager.app/Contents/Resources/Sparkle-LICENSE.txt
 
 and at https://github.com/sparkle-project/Sparkle/blob/2.x/LICENSE.
+
+4. Inter
+--------
+
+The typeface of the window, by The Inter Project Authors
+(https://github.com/rsms/inter), under the SIL Open Font License 1.1. Its full
+text is inside the app, at:
+
+    SD Manager.app/Contents/Resources/Inter-OFL.txt

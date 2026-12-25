@@ -9,8 +9,8 @@ import SwiftUI
 enum Snapshots {
     static func render(into folder: String) {
         let out = prepare(folder)
-        // The pictures show an app that can update itself, as the one people download.
-        Updates.shared.available = true
+        // SD Manager does not update itself (app/packaging/update.env).
+        Updates.shared.available = false
         Updates.shared.automatic = true
         Updates.shared.canCheck = true
         Updates.shared.version = "0.1.0"
@@ -588,7 +588,7 @@ enum Snapshots {
         m.plan = plan("[]")
         m.room = room()
         m.settings = settings
-        m.dataDir = "/Users/you/Pictures/PTLMuninn"
+        m.dataDir = "/Users/you/Pictures/SD Manager"
         fill(m)
         m.screen = screen
         return m
@@ -599,8 +599,8 @@ enum Snapshots {
             ("00-starting", model(.starting)),
             // Opened from the disk image: the question before anything else (decision 48).
             ("00-move-from-disk-image", model(.move) {
-                $0.moveDisk = "/Volumes/PTL Muninn"
-                $0.moveFolder = "PTL Muninn"
+                $0.moveDisk = "/Volumes/SD Manager"
+                $0.moveFolder = "SD Manager"
             }),
             // Opened from Downloads, with an older version in Applications.
             ("00-move-from-downloads", model(.move) {
@@ -608,8 +608,8 @@ enum Snapshots {
                 $0.moveReplaces = true
             }),
             ("00-move-failed", model(.move) {
-                $0.moveDisk = "/Volumes/PTL Muninn"
-                $0.moveFolder = "PTL Muninn"
+                $0.moveDisk = "/Volumes/SD Manager"
+                $0.moveFolder = "SD Manager"
                 $0.moveProblem = t("move.failed.open")
             }),
             ("01-welcome", model(.welcome)),
@@ -1000,7 +1000,7 @@ enum Snapshots {
                 whole["summary"] = summary
                 $0.plan = JSONValue(whole)
             }),
-        ] + rest() + home()
+        ] + rest() + home() + jobs()
     }
 
     /// The days of the older photos, with the files of each as a camera names them:
@@ -1380,14 +1380,14 @@ enum Snapshots {
                     + "ModuleNotFoundError: No module named 'encodings'"
                 $0.failureCode = "own_python"
                 $0.failureDetails = .object([
-                    "python": .string("/Applications/PTL Muninn.app/Contents/MacOS/muninn-engine"),
+                    "python": .string("/Applications/SD Manager.app/Contents/MacOS/muninn-engine"),
                     "status": .number(1), "signal": .null, "timed_out": .bool(false),
                     "stderr": .string("""
                         Could not find platform independent libraries <prefix>
                         Python path configuration:
-                          PYTHONHOME = '/Applications/PTL Muninn.app/Contents/Resources/python'
+                          PYTHONHOME = '/Applications/SD Manager.app/Contents/Resources/python'
                           sys.path = [
-                            '/Applications/PTL Muninn.app/Contents/Resources/python/lib/python3.14',
+                            '/Applications/SD Manager.app/Contents/Resources/python/lib/python3.14',
                           ]
                         Fatal Python error: Failed to import encodings module
                         Python runtime state: core initialized
@@ -1602,6 +1602,104 @@ enum Snapshots {
              "exists": \(taken), "existing": [\(listed)],
              "subfolders": [\(folders)], "words": [\(asked)], "created": false}
             """)
+    }
+
+    /// The screens of an import for a job (decisions 60 and 61).
+    static func jobs() -> [(String, AppModel)] {
+        let team = JSONValue.parse("""
+            {"working_drive": {"name": "SSD 1", "uuid": "1"}, "backup_drive": {"name": "HDD 1", "uuid": "2"},
+             "clients": [{"name": "Café Luna", "acronym": "LUN"}, {"name": "Estudio Norte", "acronym": "NOR"},
+                         {"name": "Río & Sol", "acronym": "RYS"}, {"name": "Faro", "acronym": "FAR"}],
+             "import": {"ask_job": true, "backup_card": "ask", "backup_layout": "import"}}
+            """)
+        let home = "Café Luna/2026/12_Diciembre/jornada fin de año"
+        let ssd = #"{"role": "working", "name": "SSD 1", "connected": true, "free": 1240000000000}"#
+        let hdd = #"{"role": "backup", "name": "HDD 1", "connected": true, "free": 3240000000000}"#
+        let days = #"[{"day": "2026-12-24", "photos": 412, "videos": 38}, {"day": "2026-12-25", "photos": 74, "videos": 0}]"#
+        func job(undated: Int = 0, _ fill: (AppModel) -> Void = { _ in }) -> AppModel {
+            model(.job) {
+                $0.settings = team
+                $0.drives = JSONValue.parse("[\(ssd)]").array
+                $0.plan = plan("""
+                    [{"type": "job", "date": "2026-12-24", "days": \(days), "undated": {"photos": 0, "videos": \(undated)}, "recent": [
+                      {"client": "Café Luna", "acronym": "LUN", "name": "jornada fin de año",
+                       "date": "2026-12-24", "folder": "\(home)", "here": true}]}]
+                    """)
+                $0.jobDate = "2026-12-24"
+                fill($0)
+            }
+        }
+        func shown(_ exists: Bool = false, client: String = "Café Luna", acronym: String = "LUN") -> JSONValue {
+            let folder = home.replacingOccurrences(of: "Café Luna", with: client)
+            return JSONValue.parse("""
+                {"job": {"client": "\(client)", "acronym": "\(acronym)", "name": "jornada fin de año",
+                         "date": "2026-12-24", "folder": "\(folder)"}, "exists": \(exists), "problem": "",
+                 "folders": [
+                  {"path": "\(folder)/\(acronym)_2026-12-24_Fotos", "kind": "photo", "files": 412, "new": \(!exists)},
+                  {"path": "\(folder)/\(acronym)_2026-12-24_Videos", "kind": "video", "files": 38, "new": \(!exists)},
+                  {"path": "\(folder)/\(acronym)_2026-12-25_Fotos", "kind": "photo", "files": 74, "new": true}]}
+                """)
+        }
+        func done(_ state: String, why: String, missing: String = "[]", backup: Int? = nil,
+                  open: Bool = false) -> AppModel {
+            model(.done) {
+                $0.settings = team
+                $0.drives = JSONValue.parse("[\(ssd)\(backup == nil ? "" : ", " + hdd)]").array
+                $0.missingOpen = open
+                $0.result = JSONValue.parse("""
+                    {"id": 3, "kind": "clean_import", "to": "working", "state": "completed", "files": 524,
+                     "done": 524, "failed": 0, "left": 0, "card_copy": null, "folders": [
+                      {"root": "/Volumes/SSD 1", "path": "\(home)/LUN_2026-12-24_Fotos", "photos": 412, "videos": 0, "files": 412},
+                      {"root": "/Volumes/SSD 1", "path": "\(home)/LUN_2026-12-24_Videos", "photos": 0, "videos": 38, "files": 38}]}
+                    """)
+                let places = "[{\"role\": \"working\", \"name\": \"SSD 1\", \"connected\": true, \"files\": 524, \"of\": 524}"
+                    + (backup.map { ", {\"role\": \"backup\", \"name\": \"HDD 1\", \"connected\": true, \"files\": \($0), \"of\": 524}" } ?? "") + "]"
+                var safe = safe(state == "green" ? 2 : 1, why, places: places).any as? [String: Any] ?? [:]
+                safe["state"] = state
+                safe["missing"] = JSONValue.parse(missing).any
+                $0.safe = JSONValue(safe)
+            }
+        }
+        return [
+            ("50-job-empty", job { $0.jobShown = JSONValue.parse(#"{"job": null, "problem": "job_client"}"#) }),
+            ("50-job-first-client", job {
+                $0.settings = JSONValue.parse(#"{"working_drive": {"name": "SSD 1", "uuid": "1"}, "clients": [], "import": {"ask_job": true}}"#)
+                $0.jobNew = true
+                $0.jobShown = JSONValue.parse(#"{"job": null, "problem": "job_client"}"#)
+            }),
+            ("50-job-no-disk", model(.job) {
+                $0.settings = team
+                $0.drives = JSONValue.parse(#"[{"role": "working", "name": "", "connected": false, "problem_code": "volume_not_found"}]"#).array
+                $0.plan = .null; $0.room = .null; $0.jobDate = "2026-12-24"
+            }),
+            ("51-job-ready", job { $0.jobClient = "Café Luna"; $0.jobName = "jornada fin de año"; $0.jobShown = shown() }),
+            ("51-job-undated", job(undated: 1) { $0.jobClient = "Café Luna"; $0.jobName = "jornada fin de año"; $0.jobShown = shown() }),
+            ("51-job-second-card", job { $0.jobClient = "Café Luna"; $0.jobName = "jornada fin de año"; $0.jobShown = shown(true) }),
+            ("52-job-new-client", job {
+                $0.jobNew = true; $0.jobNewName = "Casa Pérez"; $0.jobAcronym = "CPZ"; $0.jobOnce = true
+                $0.jobName = "jornada fin de año"; $0.jobShown = shown(client: "Casa Pérez", acronym: "CPZ")
+            }),
+            ("53-state-yellow", done("yellow", why: #"[{"code": "no_second_copy", "count": 524}]"#)),
+            ("53-state-yellow-hdd-chosen", done("yellow", why: #"[{"code": "no_second_copy", "count": 524}]"#, backup: 0)),
+            ("54-state-green", done("green", why: "[]", backup: 524)),
+            ("55-state-red", done("red", why: #"[{"code": "never_imported", "count": 2}, {"code": "unreadable", "count": 1}]"#,
+                                  missing: #"[{"rel": "DCIM/100CANON/IMG_0412.CR3", "code": "never_imported"}, {"rel": "DCIM/100CANON/MVI_0413.MP4", "code": "never_imported"}, {"rel": "DCIM/100CANON/IMG_0414.CR3", "code": "unreadable"}]"#,
+                                  open: true)),
+            ("56-home", model(.noCard) {
+                $0.settings = team
+                $0.overview = JSONValue.parse("""
+                    {"jobs": [{"client": "Café Luna", "name": "jornada fin de año", "date": "2026-12-24", "folder": "\(home)", "here": true},
+                              {"client": "Río & Sol", "name": "lanzamiento", "date": "2026-12-18", "folder": "Río & Sol/2026", "here": true},
+                              {"client": "Casa Pérez", "name": "casamiento", "date": "2026-12-12", "folder": "x", "here": false}]}
+                    """)
+            }),
+            ("57-settings", model(.settings) {
+                $0.settings = team
+                $0.volumes = volumes
+                $0.draft = SettingsDraft(team)
+                $0.shown = JSONValue.parse("{\"layout\": \(layout), \"issues\": [], \"drives\": [\(ssd), \(hdd)]}")
+            }),
+        ]
     }
 
     static func home() -> [(String, AppModel)] {

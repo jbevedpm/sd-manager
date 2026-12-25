@@ -21,13 +21,17 @@ PHOTO_EXTS = RAW_EXTS | IMAGE_EXTS
 VIDEO_EXTS = {"MP4", "MOV", "MXF", "MTS", "M2TS", "AVI", "M4V", "360", "INSV", "BRAW", "R3D",
               "CRM"}
 # Files that travel with a photo or clip of the same name: ratings and edits (XMP), Camera
-# Raw's mask data (ACR), other editors' settings, a clip's separate sound (WAV).
-SIDECAR_EXTS = {"XMP", "HIF_XMP", "ACR", "DOP", "PP3", "WAV"}
+# Raw's mask data (ACR), other editors' settings, a clip's separate sound (WAV), the
+# flight of a drone's clip (SRT).
+SIDECAR_EXTS = {"XMP", "HIF_XMP", "ACR", "DOP", "PP3", "WAV", "SRT"}
+# Among them, what the camera recorded and nothing can make again. The card is not safe to
+# format while one of these has no checked copy (decision 63).
+RECORDED_EXTS = {"WAV", "SRT"}
 # Among them, the files a photo app writes again each time a rating or an edit changes.
 # One whose older content is gone from the working drive is not counted as a lost file.
 EDIT_EXTS = {"XMP", "ACR", "DOP", "PP3"}
-# Proxies, thumbnails and telemetry written next to clips by action cams and drones.
-AUX_EXTS = {"LRV", "THM", "LRF", "SRT"}
+# Proxies and thumbnails written next to clips by action cams and drones.
+AUX_EXTS = {"LRV", "THM", "LRF"}
 # What cameras write for themselves: databases, indexes, settings, firmware.
 HOUSEKEEPING_EXTS = {"DAT", "BIN", "IND", "INP", "INT", "BNP", "BDM", "MPL", "CPI", "CTG", "TBL",
                      "XML", "TXT", "LOG", "DB", "FIR", "SAV", "INF", "INI", "JSON", "HTM", "HTML",
@@ -194,6 +198,11 @@ def attach_sidecars(files: list[SourceFile]) -> None:
             f.unrecognised = f.ext == "WAV"      # sound with no clip is still a recording
         else:
             f.parent_rel = owner.rel
+
+
+def is_recorded(f: SourceFile) -> bool:
+    """A small file that belongs to a clip or a photo and holds something recorded."""
+    return f.kind == KIND_SIDECAR and f.ext in RECORDED_EXTS
 
 
 def owner_stems(stem: str) -> list[str]:

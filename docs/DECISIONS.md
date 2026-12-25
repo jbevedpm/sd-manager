@@ -1478,3 +1478,116 @@ error with no folder), `test_protocol.py` (a real refusal with a locked
 folder), `PTLMuninn --failure-check`, and the pictures `03-setup-folder-refused`,
 `08-no-card-card-refused`, `20-stopped-not-permitted` and
 `23-failure-not-permitted*`.
+
+## 60. SD Manager: an import belongs to a client and a job (2026-12-24)
+
+A team files by client, year, month and job, not by inbox. So the disk, the client and the job
+are asked with each card, and nothing is copied before.
+
+- **An option, not a rewrite.** `import.ask_job` is off by default and the profile
+  `sd-manager` turns it on: the original behaviour and its tests stay, and changes of PTL Muninn can
+  still be merged. For the same reason the package, the target and the `MUNINN_*` variables
+  keep their names. Only the visible name, the identifier and the data folder changed.
+- **The date of the job picks the month, the date of each file picks its folder.** A job that
+  goes past midnight stays in one folder, with one pair of photo and video folders per day.
+- **A client can be for one job only.** It is typed with its acronym on the same screen; by
+  default it joins the list, and a switch keeps it out.
+- **Older photos are not left out** (`old_photos: include`): the second camera of a job may
+  hold earlier dates than the first card.
+- **No updates, no reports to PTL Muninn.** Its feed would replace this program with the
+  original one, and its author does not answer for our changes. Problem reports are copied
+  to the clipboard.
+- **Spanish and English only.** The five other translations were removed: nobody here
+  could check them.
+
+Tests: `engine/tests/test_job.py`, `test_protocol.py` (`test_a_job_is_asked_shown_and_imported`),
+`PTLMuninn --job-trial`.
+
+## 61. Red, yellow, green (2026-12-24)
+
+Red: a file has no verified copy on the SSD. Yellow: everything is copied and verified on the
+SSD, the only copy. Green: also on an HDD, and the card can be formatted. The HDD is never
+needed to import. `safe` keeps its meaning and its tests; `state` is read from the same facts.
+
+With `import.working_copy_now`, a file that is no longer seen on the SSD makes the card red,
+even if the ledger remembers its copy. Every missing file is listed by name.
+
+Decision 63 adds `.SRT` and `.WAV` files to the verdict. Not covered yet: the ledger belongs
+to one Mac, so another Mac does not know what this one copied.
+
+Tests: `engine/tests/test_job.py`.
+
+## 62. The look (2026-12-24)
+
+Black ground, electric blue `#0057FF` for
+what is clicked, navy and indigo for cards and light, white text, Inter alone, titles in
+ExtraBold capitals, pills, very rounded cards.
+
+- **`#6EA0FF`** is a lighter blue for small text and thin signs: `#0057FF`
+  on black has a contrast near 4 to 1, enough for a button and too little for small text.
+- **Green, yellow and red are not decoration.** They only say the state of a card, or warn.
+- **Inter travels with the app** (`Resources/Inter-V.ttf`, SIL Open Font License).
+- **The ravens are not drawn.** Their code stays, off (`Brand.ravens`), to keep merging with
+  PTL Muninn simple; its own trials turn it on.
+
+## 63. The cameras tried (2026-12-24)
+
+Tried with real files of the Canon 5D Mark IV and R6, Fujifilm X100V, GoPro HERO13 Black, DJI
+Osmo Pocket 3 and DJI Air 3S.
+
+- **A drone's `.SRT` travels with its clip**, and it and a `.WAV` are part of the verdict: with
+  no checked copy of one, the card is not safe to format. If its copy failed, the next import
+  puts it beside its clip. Those of a clip you chose not to keep are not waited for. `.LRF`,
+  `.LRV` and `.THM` can be made again from the clip and stay on the card.
+- **A DJI clip takes its time from its name.** It holds a UTC time only, so an evening shoot
+  would land in the next day. The name holds the camera's clock, as the photos of the same
+  drone do. It is believed only when it is a whole number of quarter hours from the UTC time.
+  Set aside: moving the UTC time to the zone of the computer, which is not always the zone of
+  the shoot, and would part a drone's clips from its photos.
+- **A camera whose clock was not set** writes a date like 2000-01-25. A date before 2010 is not
+  believed for a job: the file goes with the date of the job, and the window says so. A clock
+  that is wrong but plausible cannot be told.
+- **Folders have the names people use** (`video_cameras.subfolders` in `profiles/sd-manager.json`).
+
+Not tried: GoPro MAX, a RAF of the X100V, a real `.SRT`.
+
+## 64. The installer (2026-12-24)
+
+- **PTL Muninn's `package.sh` is kept**: Python and ExifTool inside, for Apple Silicon and Intel.
+- **The source code goes inside the app**, as a zip made from the files the app was built from.
+  The GPL gives it to whoever receives the app, and there is no public repository to point to.
+- **Not notarized yet.** That needs a paid Apple developer account and a Developer ID
+  certificate, which only its owner can get. Until then each Mac has to allow the app once per version.
+  Set aside: a command that takes the quarantine mark off. It teaches people to go around a
+  protection, and System Settings has a button for it.
+- **Universal, and every piece of code is checked.** `package.sh` looked at a list of names that
+  left out Sparkle's `Updater`. It now looks at every file and stops if one lacks arm64 or x86_64.
+- `docs/ENTREGA.md` has the steps, in Spanish. The README is SD Manager's own.
+
+## 65. The app opens in Spanish (2026-12-24)
+
+- **Spanish until someone picks English**, whatever the language of the Mac: the team works in
+  Spanish. Before, the app followed the Mac, and opened in English on a Mac in English. The
+  choice is still in Settings. macOS words its own questions in the language of the Mac.
+- **Rioplatense throughout.** The sentences kept from PTL Muninn used "tú", the compound past
+  ("no se ha podido") and orders in the infinitive. They now say "elegí", "no se pudo".
+
+## 66. SD Manager, with a mark of its own (2026-12-24)
+
+- **The app is called SD Manager.** It had a working name while it was made for one team.
+- **The mark is the silhouette of an SD card**, white on blue. One
+  drawing (`SDMark.swift`) makes the window, the disk image and the icon.
+- The colors and Inter of decision 62 stay.
+- **The identifier is `com.dpm.sdmanager` and the data folder `~/Pictures/SD Manager`.**
+- The package, the target and `MUNINN_*` keep their names, as in decision 60.
+
+## 67. No one's clients in the program (2026-12-24)
+
+- **The app comes with an empty list.** Its profile (`profiles/sd-manager.json`) holds the folders and
+  the cameras, and a test keeps clients out of it. With no client yet, the first is typed on the
+  screen of the card, without a menu that has nothing to offer.
+- **Clients live in the settings of each Mac** (`~/Pictures/SD Manager/settings.json`). A profile is
+  applied only at a first start, so a new version never touches them.
+- The examples, the pictures and the tests use made-up names.
+- **Nor who made it.** `package.sh` takes the paths of the Mac out of the window's code, and stops if
+  any file of the app names its home folder.

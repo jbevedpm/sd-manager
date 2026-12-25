@@ -67,7 +67,8 @@ struct HomeScreen: View {
     }
 
     var body: some View {
-        if bare { NoCardScreen(model: model) } else { inbox }
+        if model.asksJob { JobHome(model: model) }
+        else if bare { NoCardScreen(model: model) } else { inbox }
     }
 
     private func row(_ folder: JSONValue, symbol: String, strong: Bool = false) -> some View {
@@ -180,7 +181,7 @@ struct HomeScreen: View {
                             }
                             if homes.count > 2 {
                                 Text(t("home.more_folders", ["n": homes.count - 2]))
-                                    .font(.system(size: 12.5)).foregroundStyle(Theme.muted)
+                                    .font(.dpm(size: 12.5)).foregroundStyle(Theme.muted)
                             }
                         }
                     }
@@ -223,7 +224,7 @@ struct HomeScreen: View {
             DoneToast(model: model)
             HStack(spacing: 8) {
                 CardGlyph(color: Theme.teal).frame(width: 12, height: 16).accessibilityHidden(true)
-                Text(t("home.card")).font(.system(size: 13)).foregroundStyle(Theme.muted)
+                Text(t("home.card")).font(.dpm(size: 13)).foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -248,7 +249,7 @@ struct QuietDisclosure: DisclosureGroupStyle {
                         .accessibilityHidden(true)
                     configuration.label
                 }
-                .font(.system(size: 12.5, weight: .semibold)).foregroundStyle(Theme.teal)
+                .font(.dpm(size: 12.5, weight: .semibold)).foregroundStyle(Theme.teal)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -305,7 +306,7 @@ struct HomeNote: View {
             HStack(spacing: 7) {
                 Image(systemName: "checkmark.circle.fill").font(.system(size: 13))
                     .foregroundStyle(Theme.green).accessibilityHidden(true)
-                Text(model.homeNote).font(.system(size: 13)).foregroundStyle(Theme.text)
+                Text(model.homeNote).font(.dpm(size: 13)).foregroundStyle(Theme.text)
                     .fixedSize(horizontal: false, vertical: true)
                 if !model.homeNoteFolder.isEmpty {
                     Button { model.openOnWorking(model.homeNoteFolder) } label: {
@@ -313,7 +314,7 @@ struct HomeNote: View {
                             Text(t("common.open_finder"))
                             Image(systemName: "arrow.up.forward.square").accessibilityHidden(true)
                         }
-                        .font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.teal)
+                        .font(.dpm(size: 13, weight: .semibold)).foregroundStyle(Theme.teal)
                     }
                     .buttonStyle(.plain)
                 }
@@ -384,11 +385,11 @@ struct ProjectScreen: View {
                         TextField("", text: $model.projectWord,
                                   prompt: Text(t("project.prompt")).foregroundStyle(Theme.borderStrong))
                             .textFieldStyle(.plain)
-                            .font(.system(size: 20, weight: .medium))
+                            .font(.dpm(size: 20, weight: .medium))
                             .focused($focused)
                             .padding(.horizontal, 14).padding(.vertical, 12)
-                            .background(Theme.panel, in: RoundedRectangle(cornerRadius: 10))
-                            .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.amber, lineWidth: 1.5))
+                            .background(Theme.panel, in: Rounded(14))
+                            .overlay(Rounded(14).stroke(Theme.accent, lineWidth: 1.5))
                             .onSubmit { if !taken { model.createProject() } }
                             .onChange(of: model.projectWord) { _, _ in model.projectChanged() }
                             .accessibilityLabel(t("project.prompt"))
@@ -412,7 +413,7 @@ struct ProjectScreen: View {
                             ForEach(words, id: \.name) { word in
                                 HStack(spacing: 10) {
                                     Text(word.name)
-                                        .font(.system(size: 12.5, weight: .medium, design: .monospaced))
+                                        .font(.dpm(size: 12.5, weight: .medium, design: .monospaced))
                                         .foregroundStyle(Theme.muted)
                                         .lineLimit(1)
                                         .frame(width: 130, alignment: .trailing)
@@ -420,10 +421,10 @@ struct ProjectScreen: View {
                                               prompt: Text(word.example.isEmpty ? word.name : word.example)
                                                 .foregroundStyle(Theme.borderStrong))
                                         .textFieldStyle(.plain)
-                                        .font(.system(size: 15, weight: .medium))
+                                        .font(.dpm(size: 15, weight: .medium))
                                         .padding(.horizontal, 12).padding(.vertical, 8)
-                                        .background(Theme.panel, in: RoundedRectangle(cornerRadius: 9))
-                                        .overlay(RoundedRectangle(cornerRadius: 9).stroke(Theme.border, lineWidth: 1))
+                                        .background(Theme.panel, in: Rounded(9))
+                                        .overlay(Rounded(9).stroke(Theme.border, lineWidth: 1))
                                         .onSubmit { if !taken { model.createProject() } }
                                         .accessibilityLabel(word.name)
                                 }
@@ -445,12 +446,12 @@ struct ProjectScreen: View {
                     }
                     .padding(.horizontal, 14).padding(.vertical, 12)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Theme.panel, in: RoundedRectangle(cornerRadius: 12))
-                    .overlay(RoundedRectangle(cornerRadius: 12)
-                        .stroke(taken ? Theme.amber : Theme.border, lineWidth: taken ? 1.5 : 1))
+                    .background(Theme.panel, in: Rounded(16))
+                    .overlay(Rounded(16)
+                        .stroke(taken ? Theme.warn : Theme.border, lineWidth: taken ? 1.5 : 1))
                     VStack(alignment: .leading, spacing: 9) {
                         if taken {
-                            Fact(text: t("project.taken"), tone: Theme.amber)
+                            Fact(text: t("project.taken"), tone: Theme.warn)
                         }
                         if !others.isEmpty {
                             Fact(text: t("project.others", [
@@ -484,10 +485,10 @@ struct ProjectScreen: View {
     private func folder(_ name: String, level: Int, strong: Bool = false, count: String = "") -> some View {
         HStack(spacing: 9) {
             Image(systemName: "folder").font(.system(size: strong ? 16 : 14))
-                .foregroundStyle(strong ? Theme.amber : Theme.teal).frame(width: 22)
+                .foregroundStyle(strong ? Theme.accentText : Theme.teal).frame(width: 22)
                 .accessibilityHidden(true)
             Text(name)
-                .font(.system(size: strong ? 15 : 13.5, weight: strong ? .bold : .medium,
+                .font(.dpm(size: strong ? 15 : 13.5, weight: strong ? .bold : .medium,
                               design: .monospaced))
                 .foregroundStyle(strong ? Theme.text : Theme.muted)
                 .lineLimit(1).truncationMode(.middle)
@@ -496,9 +497,9 @@ struct ProjectScreen: View {
                 HStack(spacing: 4) {
                     Image(systemName: "arrow.left").font(.system(size: 10, weight: .bold))
                         .accessibilityHidden(true)
-                    Text(count).font(.system(size: 12.5, weight: .semibold))
+                    Text(count).font(.dpm(size: 12.5, weight: .semibold))
                 }
-                .foregroundStyle(Theme.amber).lineLimit(1).fixedSize()
+                .foregroundStyle(Theme.accentText).lineLimit(1).fixedSize()
             }
         }
         .padding(.leading, Double(level) * 26)
@@ -573,7 +574,7 @@ struct ClearScreen: View {
                     if kept > 0 {
                         Fact(text: t("clear.fact.kept", ["n": kept]), tone: Theme.green)
                     } else if picks == 0 {
-                        Fact(text: t("clear.fact.none"), tone: Theme.amber)
+                        Fact(text: t("clear.fact.none"), tone: Theme.warn)
                     }
                     if picks > 0 {
                         Fact(text: t("clear.fact.to_import", ["n": picks, "folder": folderName(pick)]))
@@ -600,8 +601,8 @@ struct ClearScreen: View {
         VStack(spacing: 7) {
             IconTile(symbol: symbol, size: 64)
             VStack(spacing: 2) {
-                Text(name).font(.system(size: 15, weight: .bold))
-                Text(note).font(.system(size: 12.5)).foregroundStyle(Theme.muted)
+                Text(name).font(.dpm(size: 15, weight: .bold))
+                Text(note).font(.dpm(size: 12.5)).foregroundStyle(Theme.muted)
             }
         }
         .frame(minWidth: 150)

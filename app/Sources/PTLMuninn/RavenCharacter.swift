@@ -233,9 +233,9 @@ enum DoneOutcome: Equatable {
     var badge: (symbol: String, tone: Color) {
         switch self {
         case .verified: return ("checkmark.shield.fill", Theme.green)
-        case .backupPending: return ("shield.lefthalf.filled", Theme.amber)
-        case .verifying: return ("hourglass", Theme.amber)
-        case .failed: return ("exclamationmark.triangle.fill", Theme.amber)
+        case .backupPending: return ("shield.lefthalf.filled", Theme.yellow)
+        case .verifying: return ("hourglass", Theme.yellow)
+        case .failed: return ("exclamationmark.triangle.fill", Theme.red)
         }
     }
 
@@ -276,6 +276,7 @@ extension AppModel {
     var doneOutcome: DoneOutcome {
         let runs = [before, result].filter { !$0.isNull }
         if runs.contains(where: { $0["failed"].int > 0 }) { return .failed }
+        if asksJob && safe["state"].string == "red" { return .failed }
         if safe["safe"].bool { return .verified }
         if safe.isNull || quickLook > 0 { return .verifying }
         return .backupPending
@@ -319,7 +320,7 @@ struct DoneCard: View {
     var body: some View {
         let badge = outcome.badge
         let round = Self.round(height)
-        CardGlyph(color: Theme.amber)
+        CardGlyph(color: Theme.text)
             .frame(width: height * 580 / 780, height: height)
             .overlay(alignment: .bottomTrailing) {
                 ZStack {

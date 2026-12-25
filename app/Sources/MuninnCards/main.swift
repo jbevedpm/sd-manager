@@ -1,11 +1,11 @@
 import AppKit
 
-// PTL Muninn's card watcher, `Contents/MacOS/muninn-cards` in the app.
+// SD Manager's card watcher, `Contents/MacOS/muninn-cards` in the app.
 //
 // When "Open Muninn when a memory card goes in" is on (Settings, More), macOS starts it at
-// login as a background item of PTL Muninn, from
-// `Contents/Library/LaunchAgents/com.pierretlambert.muninn.cards.plist`. It waits for a
-// drive to be mounted and opens PTL Muninn when that drive is laid out by a camera, or
+// login as a background item of SD Manager, from
+// `Contents/Library/LaunchAgents/com.dpm.sdmanager.cards.plist`. It waits for a
+// drive to be mounted and opens SD Manager when that drive is laid out by a camera, or
 // brings it to the front when it is already open. It reads the names at the top of the
 // drive and nothing else: the window then asks the engine about the card, as always.
 //
@@ -50,13 +50,13 @@ if let folder = value("--check") {
     exit(0)
 }
 
-/// The app this file is in: …/PTL Muninn.app/Contents/MacOS/muninn-cards.
+/// The app this file is in: …/SD Manager.app/Contents/MacOS/muninn-cards.
 let app: URL = value("--app").map { URL(fileURLWithPath: $0) } ?? {
     let me = (Bundle.main.executableURL ?? URL(fileURLWithPath: args[0])).resolvingSymlinksInPath()
     return me.deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
 }()
 guard app.pathExtension == "app" else {
-    say("muninn-cards: not inside PTL Muninn.app; give --app")
+    say("muninn-cards: not inside SD Manager.app; give --app")
     exit(0)         // a clean end: macOS does not start it again
 }
 let dryRun = args.contains("--dry-run")

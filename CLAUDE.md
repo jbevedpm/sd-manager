@@ -1,4 +1,4 @@
-# Working on PTL Muninn
+# Working on SD Manager (made from PTL Muninn)
 
 If `docs/SESSION_LOG.md` exists, read it first: it says where the last session
 stopped. It is a working diary kept on the maintainer's computer and is not in
@@ -40,21 +40,19 @@ the repository (see `.gitignore`). Read `CLAUDE.local.md` too if it exists.
   test for the failure it guards against. The six guarantee test files are the
   contract; do not weaken them to make a change pass.
 
-## Languages: all seven, kept together
+## Languages: Spanish and English, kept together
 
-Every sentence exists in all seven languages. From now on:
+SD Manager keeps two of PTL Muninn's seven languages (decision 60).
 
-- Write a new or changed sentence in all seven languages in the same change.
-  Reuse the words in the table under **Words** in `docs/ARCHITECTURE.md`, so a
-  backup drive or a final folder has one name per language on every screen.
-- When an English sentence changes its meaning or its words between braces,
-  change its six translations too. Never leave a translation that says
-  something else.
-- `app/check_strings.py` fails on any language, and names a sentence that
-  lacks a translation.
-- After a change to a screen, look at its pictures in each language
-  (`PTLMuninn --snapshot <folder> --language fr`): a longer sentence must
-  still fit, and a warning about copies or formatting must still be exact.
+- Write a new or changed sentence in both languages in the same change. The Spanish is
+  rioplatense ("elegí", "conectá"). Reuse the words in the table under **Words** in
+  `docs/ARCHITECTURE.md`.
+- When an English sentence changes its meaning or its words between braces, change the
+  Spanish too. Never leave a translation that says something else.
+- `app/check_strings.py` names a sentence that lacks a translation.
+- After a change to a screen, look at its pictures in both languages
+  (`PTLMuninn --snapshot <folder> --language es`): a longer sentence must still fit, and a
+  warning about copies or formatting must still be exact.
 
 ## Words used in the code
 

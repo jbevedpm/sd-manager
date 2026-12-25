@@ -30,28 +30,26 @@ enum DiskImagePicture {
         }
     }
 
-    /// The PTL light palette, for this picture only.
-    private static let ivory = Color(hex: 0xFFF8F1)
-    private static let ink = Color(hex: 0x091E26)
-    private static let terracotta = Color(hex: 0xBF3E21)
-    private static let softTeal = Color(hex: 0xE5F2F1)
-    private static let teal = Color(hex: 0x2E6B72)
+    /// The brand on white, for this picture only.
+    private static let ink = Color(hex: 0x000000)
+    private static let blue = Color(hex: 0x0057FF)
+    private static let indigo = Color(hex: 0x1A2150)
 
     private struct Picture: View {
         var body: some View {
             ZStack(alignment: .topLeading) {
-                LinearGradient(colors: [ivory, softTeal], startPoint: .top, endPoint: .bottom)
+                LinearGradient(colors: [.white, Color(hex: 0xDCE7FF)], startPoint: .top, endPoint: .bottom)
 
                 VStack(spacing: 6) {
                     HStack(spacing: 10) {
-                        RavenShape().fill(ink).frame(width: 38, height: 38)
-                        Text("Drag PTL Muninn to Applications")
-                            .font(.system(size: 21, weight: .semibold))
+                        Mark(color: blue).frame(height: 36)
+                        Text("Arrastrá SD Manager a Aplicaciones")
+                            .font(.dpm(size: 21, weight: .heavy))
                             .foregroundStyle(ink)
                     }
-                    Text("Then open it from your Applications folder.")
-                        .font(.system(size: 13))
-                        .foregroundStyle(teal)
+                    Text("Después abrila desde la carpeta Aplicaciones.")
+                        .font(.dpm(size: 13))
+                        .foregroundStyle(indigo)
                 }
                 .frame(width: size.width)
                 .padding(.top, 34)
@@ -60,13 +58,13 @@ enum DiskImagePicture {
                 ForEach([appIcon, applications], id: \.x) { centre in
                     RoundedRectangle(cornerRadius: 22)
                         .fill(Color.white.opacity(0.8))
-                        .overlay(RoundedRectangle(cornerRadius: 22).stroke(teal.opacity(0.2), lineWidth: 1))
+                        .overlay(RoundedRectangle(cornerRadius: 22).stroke(indigo.opacity(0.2), lineWidth: 1))
                         .frame(width: 176, height: 206)
                         .position(x: centre.x, y: centre.y + 14)
                 }
 
                 Arrow()
-                    .stroke(terracotta, style: StrokeStyle(lineWidth: 5, lineCap: .round, lineJoin: .round))
+                    .stroke(blue, style: StrokeStyle(lineWidth: 5, lineCap: .round, lineJoin: .round))
                     .frame(width: 76, height: 30)
                     .position(x: (appIcon.x + applications.x) / 2, y: appIcon.y)
             }

@@ -27,10 +27,10 @@ struct RootView: View {
 
     /// Where the copy's raven last was, and the raven's director: which moment plays.
     /// Held, not watched: only the raven's layer is drawn again when it changes.
-    @State private var spot = RavenSpot()
-    @State private var stage: RavenStage
-    @State private var active = NSApplication.shared.isActive
-    @State private var visible = true
+    @Held private var spot = RavenSpot()
+    @Held private var stage: RavenStage
+    @Held private var active = NSApplication.shared.isActive
+    @Held private var visible = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// For films: Reduce Motion as if it were on.
     var stillMotion = false
@@ -49,7 +49,7 @@ struct RootView: View {
         if let landingAt, stage == nil {
             director.filmLanding(from: landingAt.from, at: landingAt.time)
         }
-        _stage = State(initialValue: director)
+        _stage = Held(initialValue: director)
     }
 
     var body: some View {
@@ -79,10 +79,10 @@ struct RootView: View {
         .environment(\.ravenStage, stage)
         // The ravens, over everything: on the pictures the screens drew, and between them.
         .overlayPreferenceValue(RavenPlacesKey.self) { anchors in
-            GeometryReader { proxy in
+            if Brand.ravens { GeometryReader { proxy in
                 RavenLayer(stage: stage, places: RavenPlaces(anchors, proxy), screen: model.screen,
                            outcome: model.doneOutcome)
-            }
+            } }
         }
         // The mouse over the window, and only over it: a raven that stands may look at it.
         .onContinuousHover(coordinateSpace: .named(Self.space)) { phase in
@@ -137,7 +137,7 @@ struct RootView: View {
                maxWidth: fixed?.width ?? .infinity,
                minHeight: fixed?.height ?? Self.least.height, idealHeight: fixed?.height ?? Self.usual.height,
                maxHeight: fixed?.height ?? .infinity)
-        .background(Theme.background)
+        .background(Backdrop(strong: [.welcome, .starting, .move].contains(model.screen)).ignoresSafeArea())
         .background(WindowSetup())
         .foregroundStyle(Theme.text)
         .preferredColorScheme(.dark)
@@ -155,6 +155,7 @@ struct RootView: View {
         case .project: ProjectScreen(model: model)
         case .pick: PickScreen(model: model)
         case .reading: ReadingScreen(model: model, still: still)
+        case .job: JobScreen(model: model)
         case .card: CardScreen(model: model)
         case .question: QuestionScreen(model: model)
         case .running: RunningScreen(model: model, still: still, stillLoop: stillLoop)
@@ -189,7 +190,7 @@ struct Header: View {
     /// Settings can be opened whenever nothing is being read or copied.
     private var showsGear: Bool {
         switch model.screen {
-        case .noCard, .card, .question, .done, .stopped, .failure: return true
+        case .noCard, .job, .card, .question, .done, .stopped, .failure: return true
         default: return false
         }
     }
@@ -200,21 +201,16 @@ struct Header: View {
 
     /// The free space of each drive is said on the card's screen and on the done screen,
     /// where it is what the next choice needs.
-    private var showsFree: Bool { model.screen == .card || model.screen == .done }
+    private var showsFree: Bool { model.screen == .job || model.screen == .card || model.screen == .done }
 
     var body: some View {
         HStack(spacing: 10) {
-            if let logo = Assets.logo {
-                Image(nsImage: logo).resizable().interpolation(.high)
-                    .aspectRatio(contentMode: .fit).frame(height: 34)
-                    .ravenPlace(.logo)
-                    .overlay(alignment: .topLeading) { LogoTap() }
-            } else {
-                Text("PTL Muninn").font(.system(size: 16, weight: .semibold))
-            }
+            AppName().frame(height: 34)
+                .ravenPlace(.logo)
             Spacer()
             if showsDrives {
-                ForEach(Array(model.drives.enumerated()), id: \.offset) { _, drive in
+                // A drive that was never chosen has no name, and no place here.
+                ForEach(Array(model.drives.filter { !$0["name"].string.isEmpty }.enumerated()), id: \.offset) { _, drive in
                     // On the screens about a card: what is free on each drive, under it.
                     let free = showsFree ? model.freeSpace(drive) : nil
                     DrivePill(name: Words.driveName(drive["name"].string),
@@ -234,8 +230,8 @@ struct Header: View {
                     }
                     .foregroundStyle(Theme.muted)
                     .frame(width: 30, height: 28)
-                    .background(Theme.panel, in: RoundedRectangle(cornerRadius: 8))
-                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(Theme.border, lineWidth: 1))
+                    .background(Theme.panel, in: Rounded(12))
+                    .overlay(Rounded(12).stroke(Theme.border, lineWidth: 1))
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -281,21 +277,21 @@ struct DrivePill: View {
             Circle().fill(connected ? Theme.green : Color.clear)
                 .overlay(Circle().stroke(connected ? Theme.green : Theme.borderStrong, lineWidth: 1.5))
                 .frame(width: 8, height: 8)
-            Text(name).font(.system(size: 12, weight: .medium))
+            Text(name).font(.dpm(size: 12, weight: .medium))
                 .foregroundStyle(connected ? Theme.text : Theme.muted)
                 .lineLimit(1).truncationMode(.middle).frame(maxWidth: 120)
                 .fixedSize(horizontal: true, vertical: false)
         }
         .padding(.horizontal, 10).padding(.vertical, 5)
-        .background(Theme.panel, in: RoundedRectangle(cornerRadius: 8))
-        .overlay(RoundedRectangle(cornerRadius: 8).stroke(Theme.border, lineWidth: 1))
+        .background(Theme.panel, in: Rounded(12))
+        .overlay(Rounded(12).stroke(Theme.border, lineWidth: 1))
         // Under the pill, outside the header's height: the header stays as compact, and the
         // pills stay in line with the gear.
         .overlay(alignment: .bottom) {
             if let free {
-                Text(free).font(.system(size: 10.5, weight: short ? .semibold : .medium))
+                Text(free).font(.dpm(size: 10.5, weight: short ? .semibold : .medium))
                     .monospacedDigit()
-                    .foregroundStyle(short ? Theme.amber : Theme.muted.opacity(0.85))
+                    .foregroundStyle(short ? Theme.warn : Theme.muted.opacity(0.85))
                     .lineLimit(1).fixedSize()
                     .offset(y: 15)
             }
@@ -307,19 +303,19 @@ struct DrivePill: View {
 /// Who made this, at the bottom of every screen.
 struct Credit: View {
     var large = false
-    @State private var over = false
+    @Held private var over = false
 
     var body: some View {
         HStack(spacing: 7) {
-            Text(t("credit.made_by")).italic()
+            Text(t("credit.made_by"))
             Text("·")
-            Button { NSWorkspace.shared.open(Credits.coffee) } label: {
-                Text(t("credit.coffee")).italic().underline(over)
+            Button { NSWorkspace.shared.open(Credits.original) } label: {
+                Text(t("credit.original")).underline(over)
             }
             .buttonStyle(.plain)
             .onHover { over = $0 }
         }
-        .font(.system(size: large ? 12.5 : 10))
+        .font(.dpm(size: large ? 12.5 : 10))
         .foregroundStyle(Theme.muted)
         // Under the working screens it stays out of the way, emoji included, and comes
         // forward when the pointer is on it.
@@ -329,8 +325,8 @@ struct Credit: View {
 }
 
 enum Credits {
-    /// Where "Buy me a coffee" leads.
-    static let coffee = URL(string: "https://go.pierretlambert.com/muninn-coffee")!
+    /// The program this one is made from (GPL-3.0).
+    static let original = URL(string: "https://github.com/commandantp/PTL-Muninn")!
 }
 
 /// The languages the window can speak. One that is not written yet is shown as coming.
@@ -352,13 +348,13 @@ struct LanguageMenu: View {
             HStack(spacing: 6) {
                 Image(systemName: "globe").font(.system(size: 12))
                 Text(L10n.languages.first { $0.code == words.language }?.name ?? "English")
-                    .font(.system(size: 13, weight: .medium))
+                    .font(.dpm(size: 13, weight: .medium))
                 Image(systemName: "chevron.up.chevron.down").font(.system(size: 9, weight: .semibold))
             }
             .foregroundStyle(Theme.text)
             .padding(.horizontal, 11).padding(.vertical, 7)
-            .background(Theme.panel, in: RoundedRectangle(cornerRadius: 8))
-            .overlay(RoundedRectangle(cornerRadius: 8).stroke(Theme.border, lineWidth: 1))
+            .background(Theme.panel, in: Rounded(12))
+            .overlay(Rounded(12).stroke(Theme.border, lineWidth: 1))
             .contentShape(Rectangle())
         }
         .menuStyle(.button)
@@ -394,12 +390,13 @@ struct Page<Content: View, Actions: View>: View {
                 if let mark { mark.padding(.bottom, small ? 10 : 14) }
                 HStack(alignment: .center, spacing: 12) {
                     if let lead { lead }
-                    Text(title).font(.system(size: small ? 26 : 30, weight: .bold))
+                    Text(title).font(.dpm(size: small ? 24 : 28, weight: .heavy)).kerning(-0.6)
+                        .textCase(.uppercase)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if !subtitle.isEmpty {
-                    Text(subtitle).font(.system(size: small ? 13.5 : 15))
+                    Text(subtitle).font(.dpm(size: small ? 13.5 : 15, weight: .light))
                         .foregroundStyle(Theme.muted)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
@@ -428,7 +425,7 @@ struct Fact: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 9) {
             Circle().fill(tone).frame(width: 5, height: 5).offset(y: -3)
-            Text(text).font(.system(size: size)).foregroundStyle(Theme.muted)
+            Text(text).font(.dpm(size: size)).foregroundStyle(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -460,11 +457,11 @@ struct ModeLabel<Sign: View>: View {
 
     var body: some View {
         HStack(alignment: .center, spacing: 14) {
-            sign.foregroundStyle(Theme.amber).frame(width: 32, height: 30)
+            sign.foregroundStyle(Theme.accentText).frame(width: 32, height: 30)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(.system(size: 17, weight: .bold)).foregroundStyle(Theme.text)
-                Text(detail).font(.system(size: 13)).foregroundStyle(Theme.muted)
+                Text(title).font(.dpm(size: 17, weight: .bold)).foregroundStyle(Theme.text)
+                Text(detail).font(.dpm(size: 13)).foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 6)
@@ -472,10 +469,10 @@ struct ModeLabel<Sign: View>: View {
                 ProgressView().controlSize(.small)
             } else if !meta.isEmpty {
                 VStack(alignment: .trailing, spacing: 2) {
-                    Text(meta).font(.system(size: 12, weight: .medium)).foregroundStyle(Theme.muted)
+                    Text(meta).font(.dpm(size: 12, weight: .medium)).foregroundStyle(Theme.muted)
                         .lineLimit(1).fixedSize()
                     if !more.isEmpty {
-                        Text(more).font(.system(size: 11)).foregroundStyle(Theme.muted.opacity(0.8))
+                        Text(more).font(.dpm(size: 11)).foregroundStyle(Theme.muted.opacity(0.8))
                             .lineLimit(1).fixedSize()
                     }
                 }
@@ -526,6 +523,10 @@ struct SafePanel: View {
     var compact = false
 
     var body: some View {
+        if model.asksJob { CardState(model: model) } else { copiesOfTwo }
+    }
+
+    private var copiesOfTwo: some View {
         let copies = model.safe["copies"].int
         let safe = model.safe["safe"].bool
         let why = model.safe["why"]
@@ -535,12 +536,12 @@ struct SafePanel: View {
         // The backup drive by its name, or nothing when none is chosen.
         let backup = places.first { $0["role"].string == "backup" }
             .map { Words.driveName($0["name"].string) } ?? ""
-        Panel(padding: compact ? 12 : 16) {
+        return Panel(padding: compact ? 12 : 16) {
             VStack(alignment: .leading, spacing: compact ? 6 : 8) {
                 HStack(spacing: 8) {
-                    Text(t("safe.copies")).font(.system(size: 13, weight: .semibold))
+                    Text(t("safe.copies")).font(.dpm(size: 13, weight: .semibold))
                         .foregroundStyle(Theme.muted)
-                    Text(t("safe.of_two", ["n": copies])).font(.system(size: 13, weight: .semibold))
+                    Text(t("safe.of_two", ["n": copies])).font(.dpm(size: 13, weight: .semibold))
                     if places.isEmpty {
                         ForEach(0..<2, id: \.self) { i in
                             Circle().fill(i < copies ? Theme.green : Color.clear)
@@ -591,7 +592,7 @@ struct SafePanel: View {
                 // the card can be formatted. What was decided against is not looked for,
                 // and the box says so.
                 Notice(symbol: safe ? "checkmark.shield.fill" : "exclamationmark.shield.fill",
-                       tone: safe ? Theme.green : Theme.amber,
+                       tone: safe ? Theme.green : Theme.warn,
                        title: safe ? t("safe.yes") : t("safe.no"),
                        lines: reasons.prefix(3).enumerated().map { i, reason in
                            Sentences.why(why[i], fallback: reason, drive: model.driveName,
@@ -599,7 +600,7 @@ struct SafePanel: View {
                        } + (notKept > 0 ? [t("safe.not_kept", ["n": notKept])] : []))
                     .padding(.top, compact ? 2 : 4)
                 if !model.note.isEmpty {
-                    Text(model.note).font(.system(size: 13)).foregroundStyle(Theme.text)
+                    Text(model.note).font(.dpm(size: 13)).foregroundStyle(Theme.text)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -626,16 +627,19 @@ struct EjectButton: View {
 /// How far a reading is: a plain line that fills up.
 struct Meter: View {
     var fraction: Double
+    var height: CGFloat = 6
 
     var body: some View {
         let done = min(max(fraction, 0), 1)
         GeometryReader { geo in
             ZStack(alignment: .leading) {
                 Capsule().fill(Theme.panelRaised)
-                Capsule().fill(Theme.amber).frame(width: max(6, geo.size.width * done))
+                Capsule().fill(LinearGradient(colors: [Theme.navy, Theme.accent], startPoint: .leading,
+                                             endPoint: .trailing))
+                    .frame(width: max(height, geo.size.width * done))
             }
         }
-        .frame(height: 6)
+        .frame(height: height)
         .accessibilityElement()
         .accessibilityValue(Text("\(Int(done * 100)) %"))
     }
@@ -651,15 +655,12 @@ struct StartingScreen: View {
     var body: some View {
         VStack(spacing: 0) {
             Spacer(minLength: 0)
-            RavenFlight(phase: still)
-                .frame(width: 420, height: 128)
-                .accessibilityHidden(true)
-            BigLogo().padding(.top, 26)
+            BigLogo()
             Text(t("starting.title"))
-                .font(.system(size: 19, weight: .medium))
-                .padding(.top, 14)
+                .font(.dpm(size: 19, weight: .medium))
+                .padding(.top, 34)
             Text(t("starting.subtitle"))
-                .font(.system(size: 14)).foregroundStyle(Theme.muted)
+                .font(.dpm(size: 14)).foregroundStyle(Theme.muted)
                 .padding(.top, 5)
             Spacer(minLength: 0)
         }
@@ -686,18 +687,18 @@ struct NoCardScreen: View {
                     if drive["problem_code"].string == "not_permitted" {
                         Fact(text: Failures.sentence(code: "not_permitted",
                                                      details: .object(["path": drive["problem_path"]])),
-                             tone: Theme.amber)
+                             tone: Theme.warn)
                     } else if !drive["connected"].bool
                         && (name.isEmpty || drive["problem_code"].string == "volume_mismatch")
                         && !drive["problem"].string.isEmpty {
                         Fact(text: Failures.sentence(code: drive["problem_code"].string,
                                                      reason: drive["problem_reason"].string),
-                             tone: Theme.amber)
+                             tone: Theme.warn)
                     }
                 }
                 // A card that macOS keeps closed cannot be read: it is named, not left out.
                 ForEach(Array(model.refusedCards.enumerated()), id: \.offset) { _, card in
-                    Fact(text: t("failure.ui.not_permitted", ["folder": card["name"].string]), tone: Theme.amber)
+                    Fact(text: t("failure.ui.not_permitted", ["folder": card["name"].string]), tone: Theme.warn)
                 }
                 if model.refusedCards.count > 0
                     || model.drives.contains(where: { $0["problem_code"].string == "not_permitted" }) {
@@ -732,20 +733,19 @@ struct ReadingScreen: View {
                 : t("reading.card.subtitle"),
              // What is read, drawn large, and the raven flying around it.
              mark: model.learning
-                ? AnyView(RavenOrbit(phase: still, width: 150, height: 96) {
-                    DriveGlyph(color: Theme.amber)
-                })
-                : AnyView(RavenOrbit(phase: still, width: 96, height: 129) { CardGlyph() })) {
+                ? AnyView(DriveGlyph(color: Theme.text).frame(width: 150, height: 96))
+                : AnyView(Working(still: still != nil, arrow: 52) { CardGlyph(color: Theme.text) }
+                    .frame(width: 96, height: 129))) {
             VStack(spacing: 10) {
                 Meter(fraction: model.readTotal > 0
                       ? Double(model.readDone) / Double(model.readTotal) : 0)
                     .frame(maxWidth: 360)
                 if model.learning {
-                    Text(model.learningFolder).font(.system(size: 14)).foregroundStyle(Theme.muted)
+                    Text(model.learningFolder).font(.dpm(size: 14)).foregroundStyle(Theme.muted)
                         .lineLimit(1).truncationMode(.middle)
                 } else if model.readTotal > 0 {
                     Text(t("progress.files", ["done": model.readDone, "n": model.readTotal]))
-                        .font(.system(size: 14)).foregroundStyle(Theme.muted)
+                        .font(.dpm(size: 14)).foregroundStyle(Theme.muted)
                 }
             }
             .frame(maxWidth: .infinity)
@@ -789,14 +789,14 @@ struct CardScreen: View {
                                    note: note))
             }
         }
-        add("with_marks", "card.row.rated", "star.fill", Theme.amber)
+        add("with_marks", "card.row.rated", "star.fill", Theme.accentText)
         add("already_imported", "card.row.imported", "checkmark.circle")
         add("old_left_out", "card.row.older", "clock.arrow.circlepath",
             note: kind == "photo" && reviewsOlder ? t("card.older.review") : "")
         add("seen_not_kept", "card.row.not_kept", "xmark.circle")
-        add("lost_track", "card.row.lost", "questionmark.circle", Theme.amber)
-        add("changed", "card.row.changed", "arrow.triangle.2.circlepath", Theme.amber)
-        add("unreadable", "card.row.unreadable", "exclamationmark.triangle", Theme.amber)
+        add("lost_track", "card.row.lost", "questionmark.circle", Theme.warn)
+        add("changed", "card.row.changed", "arrow.triangle.2.circlepath", Theme.accentText)
+        add("unreadable", "card.row.unreadable", "exclamationmark.triangle", Theme.warn)
         return out
     }
 
@@ -841,7 +841,7 @@ struct CardScreen: View {
         let unknown = summary["unrecognised"].int
         return Page(title: nothingNew ? t("card.title.nothing") : t("card.title.new"), subtitle: subtitle,
              mark: card.map { height in
-                 AnyView(CardGlyph(color: Theme.amber).frame(width: height * 580 / 780, height: height)
+                 AnyView(CardGlyph(color: Theme.accentText).frame(width: height * 580 / 780, height: height)
                     .ravenCard(height >= 40, known: nothingNew)
                     .accessibilityHidden(true))
              },
@@ -863,15 +863,16 @@ struct CardScreen: View {
                     }
                     if unknown > 0 {
                         SignLine(symbol: "exclamationmark.triangle",
-                                 text: t("card.fact.unrecognised", ["n": unknown]), tone: Theme.amber)
+                                 text: t("card.fact.unrecognised", ["n": unknown]), tone: Theme.warn)
                     }
                     if nothingNew && run.isNull && !model.safe.isNull {
                         SafePanel(model: model, compact: true)
-                        if offersCopy { CardCopy(model: model, brief: model.offersCompare) }
+                        if model.asksJob { HddCopy(model: model) }
+                        else if offersCopy { CardCopy(model: model, brief: model.offersCompare) }
                     } else if !model.note.isEmpty {
                         // After a comparison that found other files: why they are new.
                         SignLine(symbol: "exclamationmark.triangle", text: model.note,
-                                 tone: Theme.amber)
+                                 tone: Theme.warn)
                     }
                 }
                 .padding(1)         // the outline of the boxes is not cut by the scrolling edge
@@ -883,7 +884,7 @@ struct CardScreen: View {
                 } else {
                     let backup = model.busy == "field_backup", clean = model.busy == "clean_import"
                     if !nothingNew {
-                        Text(t("card.question")).font(.system(size: 16, weight: .bold))
+                        Text(t("card.question")).font(.dpm(size: 16, weight: .bold))
                             .multilineTextAlignment(.center)
                             .fixedSize(horizontal: false, vertical: true)
                             .frame(maxWidth: .infinity)
@@ -910,7 +911,7 @@ struct CardScreen: View {
                         .buttonStyle(ChoiceButton(strong: true, lit: clean, padding: 14))
                         .opacity(dim("clean_import"))
                     }
-                    Button { model.choose("field_backup") } label: {
+                    if !model.asksJob { Button { model.choose("field_backup") } label: {
                         ModeLabel(title: t("card.backup.title"), detail: t("card.backup.detail"),
                                   meta: t("count.files", ["n": model.scan["files"].int]) + " · "
                                       + Words.bytes(model.scan["bytes"].double),
@@ -919,7 +920,7 @@ struct CardScreen: View {
                         }
                     }
                     .buttonStyle(ChoiceButton(lit: backup, padding: nothingNew ? 11 : 14))
-                    .opacity(dim("field_backup"))
+                    .opacity(dim("field_backup")) }
                     // A project folder can be made before the card is imported.
                     CardFoot(model: model, eject: nothingNew).padding(.top, nothingNew ? 8 : 4)
                 }
@@ -946,7 +947,7 @@ struct RoomLine: View {
         if !lines.isEmpty {
             VStack(alignment: .leading, spacing: 6) {
                 ForEach(lines, id: \.self) { line in
-                    SignLine(symbol: "exclamationmark.triangle", text: line, tone: Theme.amber)
+                    SignLine(symbol: "exclamationmark.triangle", text: line, tone: Theme.warn)
                 }
             }
         }
@@ -963,11 +964,11 @@ struct UnfinishedPanel: View {
             VStack(spacing: 10) {
                 Text(run["kind"].string == "field_backup" ? t("unfinished.title.backup")
                      : t("unfinished.title.import"))
-                    .font(.system(size: 17, weight: .semibold))
+                    .font(.dpm(size: 17, weight: .semibold))
                 // "4 files left. 3 files done." The second one only when it is known.
                 Text(t("unfinished.left", ["n": run["left"].int])
                      + (run["done"].isNull ? "" : " " + t("unfinished.done", ["n": run["done"].int])))
-                    .font(.system(size: 14)).foregroundStyle(Theme.muted)
+                    .font(.dpm(size: 14)).foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
                 // The one that goes on is at the right.
                 HStack(spacing: 12) {
@@ -983,7 +984,7 @@ struct UnfinishedPanel: View {
             .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity)
         }
-        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Theme.amber, lineWidth: 1.5))
+        .overlay(Rounded(20).stroke(Theme.accent, lineWidth: 1.5))
     }
 }
 
@@ -1027,7 +1028,7 @@ struct QuestionScreen: View {
                 Fact(text: t("learn.fact.why"))
                 Fact(text: t("learn.fact.reads_only", ["drive": drive]), tone: Theme.green)
                 Fact(text: t("learn.fact.time"))
-                Fact(text: t("learn.fact.skip"), tone: Theme.amber)
+                Fact(text: t("learn.fact.skip"), tone: Theme.warn)
             }
             .frame(maxWidth: .infinity)
         } actions: {
@@ -1147,7 +1148,7 @@ struct OlderQuestion: View {
         let kind = onlyVideos ? "video" : "photo"
         Page(title: title, subtitle: subtitle,
              lead: AnyView(Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 25))
-                .foregroundStyle(Theme.amber).accessibilityHidden(true))) {
+                .foregroundStyle(Theme.accentText).accessibilityHidden(true))) {
             VStack(alignment: .leading, spacing: 0) {
                 if listed {
                     VStack(alignment: .leading, spacing: 8) {
@@ -1155,7 +1156,7 @@ struct OlderQuestion: View {
                                  text: t("before.checked", ["n": need["known_on_drive"].int, "drive": drive]),
                                  tone: Theme.green)
                         SignLine(symbol: "exclamationmark.triangle",
-                                 text: t("before.not_checked", ["drive": drive]), tone: Theme.amber)
+                                 text: t("before.not_checked", ["drive": drive]), tone: Theme.warn)
                         SignLine(symbol: "chevron.right.circle", text: t("before.files.hint"),
                                  tone: Theme.muted)
                         // As tall as its days, or as the window allows: then it scrolls.
@@ -1164,7 +1165,7 @@ struct OlderQuestion: View {
                     .layoutPriority(1)
                 } else {
                     either(kinds)
-                    Text(t("older.question", ["n": n])).font(.system(size: 19, weight: .bold))
+                    Text(t("older.question", ["n": n])).font(.dpm(size: 19, weight: .bold))
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity)
@@ -1192,7 +1193,7 @@ struct OlderQuestion: View {
                     .padding(.top, 12)
                 }
                 Fact(text: onlyPhotos ? t("older.warning.photos") : t("older.warning.mixed"),
-                     tone: Theme.amber, size: 12.5)
+                     tone: Theme.warn, size: 12.5)
                     .padding(.top, 12)
             }
         } actions: {
@@ -1215,14 +1216,14 @@ struct OlderQuestion: View {
     /// What comes in whichever answer is given.
     @ViewBuilder private func either(_ kinds: JSONValue) -> some View {
         let photos = kinds["photo"]["new"].int, videos = kinds["video"]["new"].int
-        let label = Text(t("older.either")).font(.system(size: 13.5)).foregroundStyle(Theme.muted)
+        let label = Text(t("older.either")).font(.dpm(size: 13.5)).foregroundStyle(Theme.muted)
         let counts = HStack(spacing: 16) {
             if photos > 0 { KindCount(symbol: "photo", text: t("count.new_photos", ["n": photos])) }
             if videos > 0 { KindCount(symbol: "video", text: t("count.new_videos", ["n": videos])) }
         }
         Group {
             if photos + videos == 0 {
-                Text(t("older.nothing_else")).font(.system(size: 13.5)).foregroundStyle(Theme.muted)
+                Text(t("older.nothing_else")).font(.dpm(size: 13.5)).foregroundStyle(Theme.muted)
             } else {
                 // On one line when the language is short enough, on two when it is not.
                 ViewThatFits(in: .horizontal) {
@@ -1233,8 +1234,8 @@ struct OlderQuestion: View {
         }
         .padding(.horizontal, 14).padding(.vertical, 11)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.panel, in: RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.border, lineWidth: 1))
+        .background(Theme.panel, in: Rounded(16))
+        .overlay(Rounded(16).stroke(Theme.border, lineWidth: 1))
     }
 }
 
@@ -1259,8 +1260,8 @@ struct DayTable: View {
                 ScrollView { days }
             }
         }
-        .background(Theme.panel, in: RoundedRectangle(cornerRadius: 10))
-        .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.border, lineWidth: 1))
+        .background(Theme.panel, in: Rounded(14))
+        .overlay(Rounded(14).stroke(Theme.border, lineWidth: 1))
     }
 
     private var days: some View {
@@ -1291,7 +1292,7 @@ struct DayTable: View {
     private func files(_ row: JSONValue) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             names(row["older_files"].array, label: t("before.col.not_there"),
-                  symbol: "exclamationmark.triangle", tone: Theme.amber)
+                  symbol: "exclamationmark.triangle", tone: Theme.warn)
             if !row["already_files"].array.isEmpty {
                 names(row["already_files"].array, label: t("before.col.there", ["drive": drive]),
                       symbol: "checkmark.circle", tone: Theme.green)
@@ -1306,9 +1307,9 @@ struct DayTable: View {
             Image(systemName: symbol).font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(tone).frame(width: 14).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
-                Text(label).font(.system(size: 11, weight: .semibold)).foregroundStyle(Theme.muted)
+                Text(label).font(.dpm(size: 11, weight: .semibold)).foregroundStyle(Theme.muted)
                 Text(files.map { ($0.string as NSString).lastPathComponent }.joined(separator: "   "))
-                    .font(.system(size: 12, design: .monospaced)).foregroundStyle(Theme.text)
+                    .font(.dpm(size: 12, design: .monospaced)).foregroundStyle(Theme.text)
                     .fixedSize(horizontal: false, vertical: true)
                     .textSelection(.enabled)
             }
@@ -1341,10 +1342,10 @@ struct DayTable: View {
             Text(card).frame(width: 62, alignment: .trailing)
             Text(there).frame(width: 82, alignment: .trailing)
             Text(notThere).frame(width: 82, alignment: .trailing)
-                .foregroundStyle(head ? Theme.muted : Theme.amber)
+                .foregroundStyle(head ? Theme.muted : Theme.accentText)
                 .fontWeight(head ? .semibold : .bold)
         }
-        .font(.system(size: head ? 11 : 12.5, weight: head ? .semibold : .regular))
+        .font(.dpm(size: head ? 11 : 12.5, weight: head ? .semibold : .regular))
         .foregroundStyle(head ? Theme.muted : Theme.text)
         .multilineTextAlignment(.trailing)
         .monospacedDigit()
@@ -1367,7 +1368,7 @@ struct RunningScreen: View {
                     CardGlyph(color: Theme.teal).frame(width: 12, height: 16)
                         .accessibilityHidden(true)
                     Text(t("running.subtitle"))
-                        .font(.system(size: 15)).foregroundStyle(Theme.muted)
+                        .font(.dpm(size: 15)).foregroundStyle(Theme.muted)
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.top, -12)
@@ -1382,25 +1383,25 @@ struct RunningScreen: View {
                             HStack(spacing: 6) {
                                 Image(systemName: kind.symbol).font(.system(size: 13))
                                     .foregroundStyle(Theme.teal).accessibilityHidden(true)
-                                Text(kind.text).font(.system(size: 13.5)).foregroundStyle(Theme.muted)
+                                Text(kind.text).font(.dpm(size: 13.5)).foregroundStyle(Theme.muted)
                             }
                         }
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.top, 2)
                 }
-                RavenBar(fraction: total > 0 ? p["bytes_done"].double / total : 0, time: still,
-                         loop: stillLoop)
+                Meter(fraction: total > 0 ? p["bytes_done"].double / total : 0, height: 12)
+                    .padding(.top, 10)
                     .id(model.transfer)         // a copy that follows another starts its own bar
                     .padding(.top, 12)
                 HStack(alignment: .firstTextBaseline) {
-                    Text(p["file"].string).font(.system(size: 12.5, design: .monospaced))
+                    Text(p["file"].string).font(.dpm(size: 12.5, design: .monospaced))
                         .foregroundStyle(Theme.muted).lineLimit(1).truncationMode(.middle)
                     Spacer(minLength: 12)
                     if total > 0 {
                         Text(t("progress.bytes", ["done": Words.bytes(p["bytes_done"].double),
                                                   "total": Words.bytes(total)]))
-                            .font(.system(size: 13.5, weight: .medium)).lineLimit(1).layoutPriority(1)
+                            .font(.dpm(size: 13.5, weight: .medium)).lineLimit(1).layoutPriority(1)
                     }
                 }
                 .padding(.top, 10)
@@ -1409,7 +1410,7 @@ struct RunningScreen: View {
                                   ("tag", t("running.step.name"))],
                           current: ["copy", "check", "name"].firstIndex(of: phase) ?? -1)
                     .padding(.top, 30)
-                Text(t("running.note")).font(.system(size: 13)).foregroundStyle(Theme.muted)
+                Text(t("running.note")).font(.dpm(size: 13)).foregroundStyle(Theme.muted)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity)
@@ -1511,7 +1512,8 @@ struct DoneScreen: View {
                     SafePanel(model: model,
                               compact: folders.count + copy.count > 2 || failed > 0 || offersCopy
                                   || model.offersCompare)
-                    if offersCopy { CardCopy(model: model, brief: model.offersCompare) }
+                    if model.asksJob { HddCopy(model: model) }
+                    else if offersCopy { CardCopy(model: model, brief: model.offersCompare) }
                 }
                 .padding(1)
             }
@@ -1562,13 +1564,13 @@ struct FailedFiles: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .top, spacing: 12) {
                 Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 22, weight: .semibold))
-                    .foregroundStyle(Theme.amber).frame(width: 28).padding(.top, 1)
+                    .foregroundStyle(Theme.warn).frame(width: 28).padding(.top, 1)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(t("done.failed.title", ["n": failed])).font(.system(size: 17, weight: .bold))
-                        .foregroundStyle(Theme.amber)
+                    Text(t("done.failed.title", ["n": failed])).font(.dpm(size: 17, weight: .bold))
+                        .foregroundStyle(Theme.warn)
                         .fixedSize(horizontal: false, vertical: true)
-                    Text(t("done.failed", ["n": failed])).font(.system(size: 13))
+                    Text(t("done.failed", ["n": failed])).font(.dpm(size: 13))
                         .foregroundStyle(Theme.text.opacity(0.9))
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -1583,7 +1585,7 @@ struct FailedFiles: View {
                                 .rotationEffect(.degrees(open ? 90 : 0))
                                 .accessibilityHidden(true)
                         }
-                        .font(.system(size: 12.5, weight: .semibold)).foregroundStyle(Theme.amber)
+                        .font(.dpm(size: 12.5, weight: .semibold)).foregroundStyle(Theme.warn)
                         .lineLimit(1).fixedSize()
                         .contentShape(Rectangle())
                     }
@@ -1602,7 +1604,7 @@ struct FailedFiles: View {
                         let listed = files.count
                         if failed > listed {
                             Text(t("done.failed.more", ["n": failed - listed]))
-                                .font(.system(size: 12)).foregroundStyle(Theme.muted)
+                                .font(.dpm(size: 12)).foregroundStyle(Theme.muted)
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -1614,8 +1616,8 @@ struct FailedFiles: View {
             }
         }
         .padding(.horizontal, 14).padding(.vertical, 12)
-        .background(Theme.amber.opacity(0.13), in: RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.amber.opacity(0.55), lineWidth: 1))
+        .background(Theme.warn.opacity(0.13), in: Rounded(16))
+        .overlay(Rounded(16).stroke(Theme.warn.opacity(0.55), lineWidth: 1))
     }
 }
 
@@ -1633,12 +1635,12 @@ struct FailedFile: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(file["file"].string).font(.system(size: 13, weight: .semibold))
+            Text(file["file"].string).font(.dpm(size: 13, weight: .semibold))
                 .foregroundStyle(Theme.text).lineLimit(1).truncationMode(.middle)
-            Text(file["path"].string).font(.system(size: 11.5, design: .monospaced))
+            Text(file["path"].string).font(.dpm(size: 11.5, design: .monospaced))
                 .foregroundStyle(Theme.muted).lineLimit(1).truncationMode(.middle)
             if !reason.isEmpty {
-                Text(reason).font(.system(size: 12)).foregroundStyle(Theme.text.opacity(0.85))
+                Text(reason).font(.dpm(size: 12)).foregroundStyle(Theme.text.opacity(0.85))
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -1671,17 +1673,17 @@ struct CardCopy: View {
             HStack(alignment: .center, spacing: 12) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(t(byImport ? "cardcopy.title.import" : "cardcopy.title", ["drive": drive]))
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(.dpm(size: 15, weight: .semibold))
                         .fixedSize(horizontal: false, vertical: true)
                     if !brief || !here {
                         Text(!here ? t(byImport ? "cardcopy.away.import" : "cardcopy.away", ["drive": drive])
                              : byImport ? t("cardcopy.detail.import", ["working": model.driveName])
                              : t("cardcopy.detail"))
-                            .font(.system(size: 13)).foregroundStyle(here ? Theme.muted : Theme.amber)
+                            .font(.dpm(size: 13)).foregroundStyle(here ? Theme.muted : Theme.warn)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     ForEach(short, id: \.self) { line in
-                        SignLine(symbol: "exclamationmark.triangle", text: line, tone: Theme.amber)
+                        SignLine(symbol: "exclamationmark.triangle", text: line, tone: Theme.warn)
                     }
                 }
                 Spacer(minLength: 0)
@@ -1722,7 +1724,7 @@ struct ComparingScreen: View {
                     CardGlyph(color: Theme.teal).frame(width: 12, height: 16)
                         .accessibilityHidden(true)
                     Text(t("running.subtitle"))
-                        .font(.system(size: 15)).foregroundStyle(Theme.muted)
+                        .font(.dpm(size: 15)).foregroundStyle(Theme.muted)
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.top, -12)
@@ -1730,15 +1732,15 @@ struct ComparingScreen: View {
                     .lineLimit(1).minimumScaleFactor(0.6)
                     .frame(maxWidth: .infinity)
                     .padding(.top, 14)
-                RavenBar(fraction: total > 0 ? Double(done) / Double(total) : 0, time: still,
-                         loop: stillLoop)
+                Meter(fraction: total > 0 ? Double(done) / Double(total) : 0, height: 12)
+                    .padding(.top, 10)
                     .id(model.transfer)
                     .padding(.top, 12)
-                Text(p["file"].string).font(.system(size: 12.5, design: .monospaced))
+                Text(p["file"].string).font(.dpm(size: 12.5, design: .monospaced))
                     .foregroundStyle(Theme.muted).lineLimit(1).truncationMode(.middle)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.top, 10)
-                Text(t("compare.note", ["drive": model.driveName])).font(.system(size: 13))
+                Text(t("compare.note", ["drive": model.driveName])).font(.dpm(size: 13))
                     .foregroundStyle(Theme.muted)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
@@ -1789,11 +1791,11 @@ extension StoppedScreen {
         guard card || code == "destination_gone" else { return nil }
         return AnyView(IconTile(size: 64) {
             if card {
-                CardGlyph(color: Theme.amber).frame(width: 26, height: 35)
-                    .overlay(Slash(color: Theme.amber, gap: Theme.panelRaised).padding(-4))
+                CardGlyph(color: Theme.accentText).frame(width: 26, height: 35)
+                    .overlay(Slash(color: Theme.warn, gap: Theme.panelRaised).padding(-4))
             } else {
-                DriveGlyph(color: Theme.amber, dashed: true).frame(width: 40, height: 26)
-                    .overlay(Slash(color: Theme.amber, gap: Theme.panelRaised))
+                DriveGlyph(color: Theme.warn, dashed: true).frame(width: 40, height: 26)
+                    .overlay(Slash(color: Theme.warn, gap: Theme.panelRaised))
             }
         })
     }

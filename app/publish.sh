@@ -30,6 +30,9 @@ case "${1:-}" in
     *) echo "Usage: app/publish.sh [--public]" >&2; exit 2 ;;
 esac
 
+echo "SD Manager has no public release: this script belongs to PTL Muninn." >&2
+exit 1
+
 fail() { printf '!! %s\n' "$*" >&2; exit 1; }
 
 VERSION=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' ../engine/muninn/__init__.py)

@@ -1,22 +1,18 @@
 import AppKit
 import SwiftUI
 
-/// "Report a problem" (decision 58): opens the form of a new issue on GitHub
-/// (.github/ISSUE_TEMPLATE/bug_report.yml) with what Muninn knows already filled in: its
-/// version, macOS, the Mac, and on the failure screen what went wrong, with its technical
-/// details. The app sends nothing: the browser shows the form, and the person reads it, adds
-/// to it, and posts it, or not.
+/// "Copy report" (after decision 58): what the app knows, put on the clipboard: its version,
+/// macOS, the Mac, and on the failure screen what went wrong with its technical details. The
+/// original program opens a form on its own GitHub; the troubles of this one are not theirs.
 @MainActor
 enum Report {
-    static let form = "https://github.com/commandantp/PTL-Muninn/issues/new"
-    static let template = "bug_report.yml"
-    /// The characters of the message that are kept: a web address must stay short enough.
+    /// The characters of the message that are kept.
     static let limit = 1_500
 
     /// What went wrong, as the failure screen shows it.
     typealias Failure = (sentence: String, code: String, message: String, details: JSONValue)
 
-    /// The fields of the form, by their ids in bug_report.yml.
+    /// What the report says, by name.
     static func fields(failure: Failure?) -> [String: String] {
         let info = Bundle.main.infoDictionary ?? [:]
         let short = info["CFBundleShortVersionString"] as? String ?? "?"
@@ -44,19 +40,16 @@ enum Report {
         return head + first + "\n…" + extra.suffix(room)
     }
 
-    /// The address of the form, every value encoded: only letters, digits and -._~ stay as
-    /// they are (a "+" would be read as a space, an "é" is not allowed in an address).
-    static func url(fields: [String: String]) -> URL {
-        let kept = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~")
-        func encoded(_ value: String) -> String { value.addingPercentEncoding(withAllowedCharacters: kept) ?? "" }
-        let query = ["template=" + template] + ["version", "macos", "mac", "message"].compactMap { name in
-            fields[name].map { name + "=" + encoded($0) }
-        }
-        return URL(string: form + "?" + query.joined(separator: "&"))!
+    /// The report as text, one line per field, then the message.
+    static func text(fields: [String: String]) -> String {
+        (["SD Manager"] + ["version", "macos", "mac"].compactMap { fields[$0] }
+            + [fields["message"]].compactMap { $0 }).joined(separator: "\n")
     }
 
+    /// Copied for the person to paste where they want. Nothing is sent.
     static func open(failure: Failure? = nil) {
-        NSWorkspace.shared.open(url(fields: fields(failure: failure)))
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(text(fields: fields(failure: failure)), forType: .string)
     }
 
     /// An Apple Silicon Mac, even when this copy runs as Intel code.
@@ -75,7 +68,7 @@ enum Report {
     }
 }
 
-/// "Report a Problem…" in the Help menu: the form, with nothing about a failure.
+/// "Report a Problem…" in the Help menu, with nothing about a failure.
 struct ReportProblemItem: View {
     @ObservedObject private var words = L10n.shared
 

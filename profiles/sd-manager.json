@@ -1,0 +1,26 @@
+{
+  "profile_name": "SD Manager",
+  "profile_note": "Una carpeta por cliente, año, mes y jornada, con las fotos y los videos de cada día. El HDD de respaldo es opcional.",
+  "clients": [],
+  "folders": {
+    "project_folders": false,
+    "job_folder": "{client}/{yyyy}/{mm}_{month_name}/{job}",
+    "job_photos": "{acronym}_{yyyy}-{mm}-{dd}_Fotos",
+    "job_videos": "{acronym}_{yyyy}-{mm}-{dd}_Videos",
+    "month_names": ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio",
+                    "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"]
+  },
+  "video_cameras": { "mode": "per_camera", "action_makes": [], "unknown": "Cámara sin identificar",
+    "subfolders": { "X100V": "Fujifilm X100V", "HERO13 Black": "GoPro HERO13 Black",
+                    "DJI Air3s": "DJI Air 3S", "DJI OsmoPocket3": "DJI Osmo Pocket 3" } },
+  "import": {
+    "ask_job": true,
+    "working_copy_now": true,
+    "ask_where": false,
+    "old_photos": "include",
+    "ask_already_culled": false,
+    "learn_working_drive": "never",
+    "backup_card": "ask",
+    "backup_layout": "import"
+  }
+}

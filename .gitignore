@@ -35,6 +35,9 @@ dry-runs/
 branding/muninn-icon/*
 !branding/muninn-icon/E-rune-in-a-glowing-card/
 
+# The setup of one team, with its clients: kept on its own computers
+profiles/*.local.json
+
 # Personal working notes: kept on the maintainer's computer only
 docs/SESSION_LOG.md
 CLAUDE.local.md

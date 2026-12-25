@@ -72,7 +72,7 @@ def test_what_each_file_on_a_card_is():
         "PRIVATE/M4ROOT/CLIP/C0001M01.XML": "sidecar",
         "PRIVATE/M4ROOT/SUB/C0001S03.MP4": "aux", "PRIVATE/M4ROOT/THMBNL/C0001T01.JPG": "aux",
         "DCIM/100GOPRO/GL010001.LRV": "aux", "DCIM/100GOPRO/GX010001.THM": "aux",
-        "DCIM/DJI_001/DJI_0001.SRT": "aux", "PRIVATE/SONY/SONYCARD.IND": "aux",
+        "DCIM/DJI_001/DJI_0001.SRT": "sidecar", "PRIVATE/SONY/SONYCARD.IND": "aux",
         "BODYDATA.DAT": "aux",
     }
     for rel, kind in kinds.items():

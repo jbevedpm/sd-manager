@@ -1,8 +1,0 @@
-/* What macOS shows under its question when Muninn first opens a card, a folder in
-   Documents, Desktop or Downloads, or a network drive (decision 59). One sentence each. */
-
-"NSRemovableVolumesUsageDescription" = "O Muninn lê seus cartões de memória e copia as fotos e os vídeos para seus discos.";
-"NSDocumentsFolderUsageDescription" = "O Muninn copia suas fotos e vídeos para a pasta escolhida em Documentos e lê o que já está nela.";
-"NSDesktopFolderUsageDescription" = "O Muninn copia suas fotos e vídeos para a pasta escolhida na Mesa e lê o que já está nela.";
-"NSDownloadsFolderUsageDescription" = "O Muninn copia suas fotos e vídeos para a pasta escolhida em Downloads e lê o que já está nela.";
-"NSNetworkVolumesUsageDescription" = "O Muninn copia suas fotos e vídeos para o disco de rede escolhido e lê o que já está nele.";

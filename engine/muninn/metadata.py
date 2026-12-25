@@ -27,7 +27,7 @@ EXIF_TAGS = [
     "Make", "Model", "SerialNumber", "InternalSerialNumber", "BodySerialNumber",
     "CameraSerialNumber", "DeviceManufacturer", "DeviceModelName", "DeviceSerialNo",
     "DateTimeOriginal", "SubSecTimeOriginal", "OffsetTimeOriginal", "CreateDate", "SubSecTime",
-    "MediaCreateDate", "CreationDate", "CreationDateValue", "Rating", "Label", "Pick",
+    "MediaCreateDate", "CreationDate", "CreationDateValue", "Rating", "Label", "Pick", "Encoder",
 ]
 
 _DATE = re.compile(
@@ -70,6 +70,40 @@ def parse_camera_date(value: object, subsec: object = None, offset: object = Non
     if tz and not re.fullmatch(r"[+\-]\d{2}:\d{2}", tz):
         tz = ""
     return text, has_sub, tz
+
+
+# "DJI_20260929095331_0005_D.MP4": the camera's own clock, written in the name.
+_DJI_NAME = re.compile(r"^DJI_(\d{14})_")
+
+
+def dji_clock(name: str, utc: str) -> tuple[str, str]:
+    """The camera's own time of a DJI clip and its zone, or ("", "").
+
+    A DJI clip only holds a UTC time: one filmed at 22:00 in Buenos Aires would land in
+    the next day's folder. Its name holds the camera's clock, as its photos do. The name
+    is believed only when it is a whole number of quarter hours away from the UTC time,
+    as a time zone is: a clip that was renamed keeps the time it holds.
+    """
+    m = _DJI_NAME.match(name)
+    if not m or not utc:
+        return "", ""
+    try:
+        local = datetime.strptime(m.group(1), "%Y%m%d%H%M%S")
+        apart = (local - datetime.fromisoformat(utc)).total_seconds()
+    except ValueError:
+        return "", ""
+    quarters = round(apart / 900)
+    if abs(apart - quarters * 900) > 60 or abs(quarters) > 14 * 4:
+        return "", ""
+    minutes = abs(quarters) * 15
+    return (local.strftime("%Y-%m-%dT%H:%M:%S"),
+            f"{'-' if quarters < 0 else '+'}{minutes // 60:02d}:{minutes % 60:02d}")
+
+
+def clock_unset(capture: str) -> bool:
+    """A date no digital camera in use could have written: its clock was never set, or its
+    battery ran out and it started again from its first day."""
+    return bool(capture) and capture[:4] < "2010"
 
 
 def mtime_capture(mtime_ns: int) -> str:
@@ -214,6 +248,12 @@ def meta_from_exif(record: dict, is_video: bool = False) -> Meta:
     serial = _first(record, "SerialNumber", "BodySerialNumber", "CameraSerialNumber",
                     "DeviceSerialNo", "InternalSerialNumber")
     meta.serial = str(serial).strip() if serial is not None else ""
+    if not meta.make and meta.model.upper().startswith(("HERO", "GOPRO")):
+        meta.make = "GoPro"             # its clips name the model alone
+    encoder = str(record.get("Encoder") or "").strip()
+    is_dji = is_video and not meta.model and encoder.upper().startswith("DJI")
+    if is_dji:                          # its clips name the camera there and nowhere else
+        meta.make, meta.model = "DJI", encoder
     if is_video:
         candidates = [("CreationDateValue", "xml"), ("DateTimeOriginal", "exif"),
                       ("CreationDate", "quicktime"), ("CreateDate", "quicktime"),
@@ -229,6 +269,10 @@ def meta_from_exif(record: dict, is_video: bool = False) -> Meta:
         if capture:
             meta.capture, meta.subsec, meta.offset, meta.time_source = capture, has_sub, tz, source
             break
+    if is_dji and meta.time_source == "quicktime":
+        local, zone = dji_clock(Path(str(record.get("SourceFile") or "")).name, meta.capture)
+        if local:
+            meta.capture, meta.offset = local, zone
     rating = record.get("Rating")
     if isinstance(rating, (int, float)) or (isinstance(rating, str) and rating.strip("-").isdigit()):
         meta.rating = int(float(rating))

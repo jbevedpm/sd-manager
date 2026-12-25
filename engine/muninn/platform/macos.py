@@ -37,7 +37,7 @@ class MacOSAdapter(PlatformAdapter):
     # ---- places -----------------------------------------------------------
 
     def default_data_dir(self) -> Path:
-        return Path.home() / "Pictures" / "PTLMuninn"
+        return Path.home() / "Pictures" / "SD Manager"
 
     def find_tool(self, name: str) -> str | None:
         found = super().find_tool(name)

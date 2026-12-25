@@ -14,6 +14,7 @@ import json
 import os
 import re
 import string
+import unicodedata
 from pathlib import Path
 from typing import Any
 
@@ -39,6 +40,8 @@ DEFAULTS: dict[str, Any] = {
     # to a catalog. "software" is one of LIBRARY_SOFTWARE.
     "library": {"software": "none", "catalog": "", "check_picks": False,
                 "backup_catalog": False, "backup_drive": ""},
+    # The clients a job is made for (import.ask_job): {"name": "Acme", "acronym": "ACM"}.
+    "clients": [],
     "safe_to_format": {
         # 0 = the copy on the backup drive must be seen on the connected drive right now.
         "trust_recorded_days": 0,
@@ -74,6 +77,14 @@ DEFAULTS: dict[str, Any] = {
         # Words of your own for project folders, such as {location}: each is asked in
         # "New project folder", next to {project}. {"name": "location", "example": "XX-COUNTRY"}
         "project_words": [],
+        # A job (import.ask_job, decision 60): one folder per job of a client, and in it one
+        # folder of photos and one of videos for each day of capture. {client}, {acronym},
+        # {job} and {month_name} are words of these three names only.
+        "job_folder": "{client}/{yyyy}/{mm}_{month_name}/{job}",
+        "job_photos": "{acronym}_{yyyy}-{mm}-{dd}_Photos",
+        "job_videos": "{acronym}_{yyyy}-{mm}-{dd}_Videos",
+        "month_names": ["January", "February", "March", "April", "May", "June", "July",
+                        "August", "September", "October", "November", "December"],
         "card_backups": "Card Backups",
         # The folder of one field backup inside it. The date is the day of the backup;
         # {card_name} is the card's own name, or its camera brand ("Sony card").
@@ -93,6 +104,7 @@ DEFAULTS: dict[str, Any] = {
         "mode": "per_camera",          # together | action_apart | per_camera
         "action_makes": ["GoPro", "DJI", "Insta360"],
         "subfolders": {},                # camera model -> folder name
+        "unknown": "Unknown camera",     # a clip that does not say which camera made it
     },
     "import": {
         "ask_already_culled": True,
@@ -117,6 +129,13 @@ DEFAULTS: dict[str, Any] = {
         # folder, whose own folders then get the photos and the clips. Needs project folders.
         # On by default since decision 56.
         "ask_where": True,
+        # Each clean import asks for a client and a job, and files the card in the job's
+        # folder (decision 60). It takes the place of "Ask where to import".
+        "ask_job": False,
+        # For "Safe to format". True: the copy on the working drive must be seen there right
+        # now too (decision 61). False: it is enough that it was checked when the card was
+        # brought in (decision 34).
+        "working_copy_now": False,
         # Where the photos of an import sent into a project go: a Photos Inbox inside it
         # (inbox), or straight into its photo folder, folders.lightroom (photo_folder),
         # which then only gets new files (decision 46). Clips go to its video folder.
@@ -140,6 +159,22 @@ def deep_merge(base: dict, override: dict) -> dict:
         else:
             out[key] = copy.deepcopy(value)
     return out
+
+
+# An acronym is part of folder names: 2 to 8 letters or digits.
+ACRONYM = re.compile(r"^[^\W_]{2,8}$")
+_BAD_CHARS = re.compile(r'[\x00-\x1f<>:"/\\|?*]')
+
+
+def tidy_text(text: Any) -> str:
+    """A word a person typed, always written the same way: composed accents (a Mac may
+    give "é" as two characters, which would make a second folder), no double space."""
+    return re.sub(r"\s+", " ", unicodedata.normalize("NFC", str(text or ""))).strip()
+
+
+def folder_name(text: Any) -> str:
+    """A typed word as one folder's name that every file system accepts, or ""."""
+    return tidy_text(_BAD_CHARS.sub(" ", tidy_text(text)).strip().strip("."))
 
 
 def split_rel(rel: str) -> tuple[str, ...]:
@@ -255,8 +290,23 @@ class Settings:
 
     def asks_where(self) -> bool:
         """Each clean import asks where it goes: the inboxes or a project folder."""
-        return self.data["import"].get("ask_where") is True and bool(
+        return self.data["import"].get("ask_where") is True and not self.asks_job() and bool(
             self.data["folders"]["project_folders"])
+
+    def asks_job(self) -> bool:
+        """Each clean import asks for a client and a job (decision 60)."""
+        return self.data["import"].get("ask_job") is True
+
+    def clients(self) -> list[dict]:
+        """The clients, in their order, each with a name and an acronym in capitals. A
+        line left empty stays in its place, so that a screen can tell which is which."""
+        rows = self.data.get("clients")
+        out = []
+        for c in rows if isinstance(rows, list) else []:
+            c = c if isinstance(c, dict) else {}
+            out.append({"name": tidy_text(c.get("name")),
+                        "acronym": tidy_text(c.get("acronym")).upper()})
+        return out
 
     def own_words(self) -> list[dict]:
         """The words of your own for project folders, in their order: each a name in
@@ -286,6 +336,7 @@ class Settings:
         folders = self.data["folders"]
         folders["project_extra"] = [e.strip() for e in self.extra_folders() if e.strip()]
         folders["project_words"] = [w for w in self.own_words() if w["name"]]
+        self.data["clients"] = [c for c in self.clients() if c["name"] or c["acronym"]]
         return self
 
     def to_json(self) -> dict:
@@ -405,6 +456,7 @@ class Settings:
             split_rel(str(d["folders"]["month_folder"]))
         except ConfigError as exc:
             add("folders.month_folder", "path", str(exc))
+        self._job_issues(add)
         backup = str(d["folders"]["card_backup_folder"])
         if not backup.strip():
             add("folders.card_backup_folder", "empty", "folders.card_backup_folder is empty")
@@ -419,6 +471,47 @@ class Settings:
             else:
                 self._check_pattern(add, f"names.{key}", pattern, {"current_filename": "x"})
         return out
+
+    def _job_issues(self, add) -> None:
+        """What is wrong with the clients and the names of a job's folders."""
+        d = self.data
+        if not isinstance(d["import"].get("ask_job"), bool):
+            add("import.ask_job", "choice", "import.ask_job must be true or false")
+        if not isinstance(d["import"].get("working_copy_now"), bool):
+            add("import.working_copy_now", "choice",
+                "import.working_copy_now must be true or false")
+        if not isinstance(d.get("clients"), list):
+            add("clients", "choice", "clients must be a list of names and acronyms")
+        names: set[str] = set()
+        acronyms: set[str] = set()
+        for i, c in enumerate(self.clients()):
+            if not c["name"] and not c["acronym"]:
+                continue
+            if not folder_name(c["name"]):
+                add(f"clients.{i}", "client_name", f"client {i + 1} has no name")
+            elif not ACRONYM.match(c["acronym"]):
+                add(f"clients.{i}", "client_acronym",
+                    f"the acronym of {c['name']} must be 2 to 8 letters or digits")
+            elif folder_name(c["name"]).casefold() in names or c["acronym"] in acronyms:
+                add(f"clients.{i}", "client_twice", f"{c['name']} or {c['acronym']} is there twice")
+            names.add(folder_name(c["name"]).casefold())
+            acronyms.add(c["acronym"])
+        months = d["folders"].get("month_names")
+        if not (isinstance(months, list) and len(months) == 12
+                and all(isinstance(m, str) and folder_name(m) for m in months)):
+            add("folders.month_names", "choice", "folders.month_names must be twelve names")
+        words = {"client": "x", "acronym": "X", "job": "x", "month_name": "x"}
+        for key in ("job_folder", "job_photos", "job_videos"):
+            pattern = str(d["folders"][key])
+            try:
+                if not split_rel(pattern):
+                    add(f"folders.{key}", "empty", f"folders.{key} is empty")
+            except ConfigError as exc:
+                add(f"folders.{key}", "path", str(exc))
+            self._check_pattern(add, f"folders.{key}", pattern, words)
+        if not {"client", "job"} <= pattern_words(str(d["folders"]["job_folder"])):
+            add("folders.job_folder", "pattern",
+                "folders.job_folder must contain {client} and {job}")
 
     @staticmethod
     def _check_pattern(add, field: str, pattern: str, extra: dict) -> None:

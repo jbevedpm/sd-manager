@@ -13,6 +13,9 @@ enum Failures {
     static let reasons: [String: String] = [
         "working_unset": "settings.drive.needed",
         "backup_unset": "failure.ui.backup_unset",
+        "job_client": "job.problem.job_client", "job_acronym": "job.problem.job_acronym",
+        "job_acronym_taken": "job.problem.job_acronym_taken", "job_name": "job.problem.job_name",
+        "job_date": "job.problem.job_date",
         "duplicate_drives": "failure.ui.duplicate_drives",
         "card_missing": "failure.ui.card_missing",
         "wrong_card": "failure.ui.wrong_card",
@@ -131,7 +134,7 @@ struct PrivacyLink: View {
             HStack(spacing: 6) {
                 Image(systemName: "lock.shield")
                     .font(.system(size: 11.5, weight: .semibold)).accessibilityHidden(true)
-                Text(t("common.open_privacy")).font(.system(size: 12.5, weight: .semibold))
+                Text(t("common.open_privacy")).font(.dpm(size: 12.5, weight: .semibold))
             }
             .foregroundStyle(Theme.teal)
             .contentShape(Rectangle())
@@ -157,7 +160,7 @@ struct TechnicalDetails: View {
                     HStack(spacing: 6) {
                         Image(systemName: open ? "chevron.down" : "chevron.right")
                             .font(.system(size: 10, weight: .bold)).accessibilityHidden(true)
-                        Text(t("failure.ui.details")).font(.system(size: 12.5, weight: .semibold))
+                        Text(t("failure.ui.details")).font(.dpm(size: 12.5, weight: .semibold))
                     }
                     .foregroundStyle(Theme.muted)
                     .contentShape(Rectangle())
@@ -169,28 +172,28 @@ struct TechnicalDetails: View {
                         HStack(spacing: 6) {
                             Image(systemName: "exclamationmark.bubble")
                                 .font(.system(size: 11.5, weight: .semibold)).accessibilityHidden(true)
-                            Text(t("report.button")).font(.system(size: 12.5, weight: .semibold))
+                            Text(t("report.button")).font(.dpm(size: 12.5, weight: .semibold))
                         }
                         .foregroundStyle(Theme.muted)
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .help(Report.form)
+                    .help(t("report.help"))
                 }
             }
             if open {
                 VStack(alignment: .leading, spacing: 4) {
-                    if !code.isEmpty { Text(code).foregroundStyle(Theme.amber) }
+                    if !code.isEmpty { Text(code).foregroundStyle(Theme.accentText) }
                     if !message.isEmpty { Text(message).foregroundStyle(Theme.text.opacity(0.85)) }
                     if !extra.isEmpty { Text(extra).foregroundStyle(Theme.muted) }
                 }
-                .font(.system(size: 11.5, design: .monospaced))
+                .font(.dpm(size: 11.5, design: .monospaced))
                 .textSelection(.enabled)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: 460, alignment: .leading)
                 .padding(.horizontal, 12).padding(.vertical, 9)
-                .background(Theme.panel, in: RoundedRectangle(cornerRadius: 9))
-                .overlay(RoundedRectangle(cornerRadius: 9).stroke(Theme.border, lineWidth: 1))
+                .background(Theme.panel, in: Rounded(9))
+                .overlay(Rounded(9).stroke(Theme.border, lineWidth: 1))
             }
         }
     }
@@ -270,7 +273,7 @@ enum FailureCheck {
         // The window's own.
         ("no_engine", "null", "failure.ui.no_engine"),
         ("no_python", "null", "failure.ui.no_python"),
-        ("own_python", #"{"python": "/Applications/PTL Muninn.app/Contents/MacOS/muninn-engine", "status": 1, "signal": null, "timed_out": false, "stderr": "Fatal Python error: x"}"#, "failure.ui.own_python"),
+        ("own_python", #"{"python": "/Applications/SD Manager.app/Contents/MacOS/muninn-engine", "status": 1, "signal": null, "timed_out": false, "stderr": "Fatal Python error: x"}"#, "failure.ui.own_python"),
         ("own_python", #"{"python": "x", "status": null, "signal": 9, "timed_out": false, "stderr": ""}"#, "failure.ui.own_python"),
         ("engine_stopped", "null", "failure.ui.engine_stopped"),
         // macOS refused a folder (decision 59): named when the engine knows it.
@@ -329,12 +332,10 @@ enum FailureCheck {
         let filled = Report.fields(failure: (sentence: t("failure.ui.own_python"), code: "own_python",
                                              message: "The Python inside the app did not start: exit status 1",
                                              details: long))
-        let url = Report.url(fields: filled)
-        let back = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
-        func field(_ name: String) -> String { back.first { $0.name == name }?.value ?? "" }
-        check(url.absoluteString.hasPrefix(Report.form + "?template=bug_report.yml&"), "report form: \(url)")
-        check(!url.absoluteString.contains(" ") && !url.absoluteString.contains("+")
-              && !url.absoluteString.contains("é"), "report: everything encoded")
+        func field(_ name: String) -> String { filled[name] ?? "" }
+        let copied = Report.text(fields: filled)
+        check(["version", "macos", "mac", "message"].allSatisfy { copied.contains(field($0)) },
+              "report: everything is in the text")
         check(field("version") == filled["version"] && field("macos").hasPrefix("macOS ")
               && (field("mac").hasSuffix(", arm64") || field("mac").hasSuffix(", x86_64")),
               "report: the Mac: \(field("version")), \(field("macos")), \(field("mac"))")
@@ -351,7 +352,7 @@ enum FailureCheck {
                                           "stop.not_permitted"])
         let folder = "/Users/you/Documents/Photos"
         var english: [String: String] = [:]
-        for language in ["en", "fr", "es", "de", "ja", "zh-Hans", "pt-BR"] {
+        for language in ["en", "es"] {
             L10n.shared.language = language
             for key in keys.sorted() {
                 let said = t(key, ["folder": folder, "drive": "Working SSD"])

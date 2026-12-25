@@ -1,8 +1,8 @@
-/* What macOS shows under its question when Muninn first opens a card, a folder in
+/* What macOS shows under its question when SD Manager first opens a card, a folder in
    Documents, Desktop or Downloads, or a network drive (decision 59). One sentence each. */
 
-"NSRemovableVolumesUsageDescription" = "Muninn lee tus tarjetas de memoria y copia las fotos y los vídeos en tus discos.";
-"NSDocumentsFolderUsageDescription" = "Muninn copia tus fotos y vídeos en la carpeta elegida en Documentos y lee lo que ya contiene.";
-"NSDesktopFolderUsageDescription" = "Muninn copia tus fotos y vídeos en la carpeta elegida en el Escritorio y lee lo que ya contiene.";
-"NSDownloadsFolderUsageDescription" = "Muninn copia tus fotos y vídeos en la carpeta elegida en Descargas y lee lo que ya contiene.";
-"NSNetworkVolumesUsageDescription" = "Muninn copia tus fotos y vídeos en el disco de red elegido y lee lo que ya contiene.";
+"NSRemovableVolumesUsageDescription" = "SD Manager lee tus tarjetas de memoria y copia las fotos y los videos en tus discos.";
+"NSDocumentsFolderUsageDescription" = "SD Manager copia tus fotos y videos en la carpeta elegida en Documentos y lee lo que ya contiene.";
+"NSDesktopFolderUsageDescription" = "SD Manager copia tus fotos y videos en la carpeta elegida en el Escritorio y lee lo que ya contiene.";
+"NSDownloadsFolderUsageDescription" = "SD Manager copia tus fotos y videos en la carpeta elegida en Descargas y lee lo que ya contiene.";
+"NSNetworkVolumesUsageDescription" = "SD Manager copia tus fotos y videos en el disco de red elegido y lee lo que ya contiene.";

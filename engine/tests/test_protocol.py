@@ -866,3 +866,30 @@ def test_the_overview_without_a_card(client, tmp_path):
     wrong = client.call("preview", patch={"picks": {"stars_min": 9}})
     assert [(i["field"], i["code"]) for i in wrong["issues"]] == [("picks.stars_min", "choice")]
     assert client.fail("set_settings", patch={"names": {"date_undated_videos": True}})["code"] == "config"
+
+
+def test_a_job_is_asked_shown_and_imported(client, tmp_path):
+    """The whole of an import for a job (decision 60), as the window does it."""
+    client.call("apply_profile", profile="sd-manager")
+    work, hdd = tmp_path / "ssd", tmp_path / "hdd"
+    work.mkdir(), hdd.mkdir()
+    client.call("set_settings", patch={"working_drive": {"name": "", "uuid": "", "path": str(work)}})
+    scan = client.call("scan", root=str(_card(tmp_path / "card")))
+    need = client.call("plan", scan_id=scan["scan_id"], options={})["needs"][0]
+    assert need["type"] == "job" and need["recent"] == []
+    job = {"client": "Casa Pérez", "acronym": "CPZ", "name": "casamiento", "date": need["date"]}
+    assert client.call("job_folder", job={**job, "name": ""})["problem"] == "job_name"
+    shown = client.call("job_folder", job=job, days=need["days"])
+    plan = client.call("plan", scan_id=scan["scan_id"], options={"job": job})
+    assert plan["ready"] and plan["summary"]["job"]["folder"] == shown["job"]["folder"]
+    client.call("run", plan_id=plan["plan_id"])
+    made = {str(p.parent.relative_to(work)) for p in work.rglob("*") if p.is_file()}
+    assert all(any(m.startswith(f["path"]) for f in shown["folders"]) for m in made)
+    assert client.call("safe_to_format", scan_id=scan["scan_id"])["state"] == "yellow"
+    # Another folder of the same disk is not a second copy: refused, and still not green.
+    client.call("set_settings", patch={"backup_drive": {"name": "", "uuid": "", "path": str(hdd)}})
+    refused = client.fail("plan", scan_id=scan["scan_id"], options={"mode": "field_backup", "to": "backup"})
+    assert refused["details"]["ui_reason"] == "same_drive"
+    assert client.call("safe_to_format", scan_id=scan["scan_id"])["state"] != "green"
+    assert client.call("overview")["jobs"][0]["client"] == "Casa Pérez"
+    assert client.fail("job_folder", job="x")["code"] == "bad_request"

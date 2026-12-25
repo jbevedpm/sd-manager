@@ -242,7 +242,7 @@ enum Pacing {
         let size = RootView.least
         let window = NSWindow(contentRect: NSRect(x: 24, y: 60, width: size.width, height: size.height),
                               styleMask: [.titled], backing: .buffered, defer: false)
-        window.title = "PTL Muninn, frame pacing trial"
+        window.title = "SD Manager, frame pacing trial"
         window.appearance = NSAppearance(named: .darkAqua)
         window.isReleasedWhenClosed = false
         window.level = .floating

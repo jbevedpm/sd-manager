@@ -1,79 +1,33 @@
-name: Something went wrong
-description: Muninn would not install or open, showed an error, or did something you did not expect.
+name: Algo salió mal
+description: SD Manager no se instala, no abre, muestra un error o hizo algo inesperado.
 labels: ["bug"]
 body:
   - type: markdown
     attributes:
       value: |
-        Thank you for taking the time to report it. You can write in English or in French.
-
-        Please don't attach your ledger, your receipts or long lists of your files: they name your photos and folders.
-  - type: dropdown
-    id: when
-    attributes:
-      label: When did it go wrong?
-      options:
-        - Installing it (the disk image, or moving it to Applications)
-        - Opening it for the first time
-        - Setting it up (drives, folders, settings)
-        - Reading a card
-        - Importing or copying
-        - The backup drive or "Safe to format"
-        - Updating to a newer version
-        - Something else
-    validations:
-      required: true
+        No adjuntes tu historial ni listas largas de archivos: nombran a tus clientes y tus carpetas. Lo que escribas acá es público.
   - type: textarea
     id: what
     attributes:
-      label: What happened?
-      description: What you did, step by step, what you expected, and what happened instead.
+      label: ¿Qué pasó?
+      description: Qué hiciste, qué esperabas y qué pasó. Si la app o macOS mostraron un mensaje, copialo tal cual.
     validations:
       required: true
-  - type: textarea
-    id: message
-    attributes:
-      label: The exact message
-      description: |
-        Copy the words of the message as they are, from Muninn or from macOS. If Muninn shows "Technical details", open them and copy them too.
-        A screenshot helps a lot: drag it into this box.
   - type: input
     id: version
     attributes:
-      label: Muninn version
-      description: In the menu bar, PTL Muninn, About PTL Muninn. If it never opened, write the name of the file you downloaded.
-      placeholder: "1.0.1"
-    validations:
-      required: true
-  - type: input
-    id: macos
-    attributes:
-      label: macOS version
-      description: Apple menu, About This Mac.
-      placeholder: "macOS 27.2.1"
+      label: Versión de SD Manager
+      description: En la barra de menús, SD Manager > Acerca de SD Manager.
     validations:
       required: true
   - type: input
     id: mac
     attributes:
-      label: Mac model
-      description: Apple menu, About This Mac.
-      placeholder: "MacBook Pro, Apple M5"
-    validations:
-      required: true
-  - type: dropdown
-    id: install
-    attributes:
-      label: How did you install it?
-      options:
-        - I downloaded the disk image (.dmg) and dragged it to Applications
-        - I opened it from the disk image or from Downloads, and Muninn moved itself
-        - It updated itself from an earlier version
-        - I built it myself from this repository
+      label: Mac y versión de macOS
+      description: Menú Apple > Acerca de esta Mac.
     validations:
       required: true
   - type: textarea
     id: more
     attributes:
-      label: Anything else that could help
-      description: The camera and the card, the kind of drives (SSD, hard drive, network drive), anything you tried already.
+      label: Cámara, tarjeta y discos

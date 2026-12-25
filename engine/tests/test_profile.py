@@ -69,7 +69,9 @@ def test_the_neutral_defaults_belong_to_nobody():
 def test_every_profile_in_the_repository_is_valid(name):
     profile = load_profile(find_profile(name, [PROFILES]))
     assert unknown_keys(profile) == []
-    assert Settings(profile).problems() == []
+    # The profile of the app names no drive: each Mac chooses its own (decision 60).
+    expected = ["no working drive is set"] if name == "sd-manager" else []
+    assert Settings(profile).problems() == expected
 
 
 def test_the_ptl_profile_carries_the_whole_personal_setup():

@@ -9,6 +9,8 @@ enum Main {
             guard let i = args.firstIndex(of: flag), i + 1 < args.count else { return nil }
             return args[i + 1]
         }
+        // The trials of PTL Muninn's ravens draw them; the window does not (decision 62).
+        Brand.ravens = args.contains { ["--raven-check", "--raven-trial", "--film", "--landing", "--pacing"].contains($0) }
         if args.contains("--raven-check") {
             exit(MainActor.assumeIsolated { RavenCheck.run() })
         }
@@ -53,6 +55,11 @@ enum Main {
             Task { @MainActor in exit(await Pacing.run(seconds: seconds)) }
             NSApplication.shared.run()
         }
+        if args.contains("--job-trial") {
+            L10n.shared.remember = false
+            Task { @MainActor in exit(await JobTrial.run(args)) }
+            RunLoop.main.run()
+        }
         if args.contains("--selftest") {
             Task { @MainActor in exit(await SelfTest.run(args)) }
             RunLoop.main.run()
@@ -67,7 +74,7 @@ struct MuninnApp: App {
 
     var body: some Scene {
         // A new id, so that a window remembered at the first, smaller size opens at the new one.
-        WindowGroup("PTL Muninn", id: "main-2") {
+        WindowGroup("SD Manager", id: "main-2") {
             RootView(model: model)
                 .onAppear {
                     delegate.model = model

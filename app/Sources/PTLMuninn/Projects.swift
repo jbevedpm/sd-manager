@@ -12,15 +12,15 @@ func readable(_ path: String) -> String {
 /// A small word in a box beside a name: LAST USED, OTHER LAYOUT, NEW.
 struct Tag: View {
     var text: String
-    var tone: Color = Theme.amber
+    var tone: Color = Theme.warn
 
     var body: some View {
         Text(text.uppercased(with: L10n.shared.locale))
-            .font(.system(size: 9.5, weight: .bold)).kerning(0.6)
+            .font(.dpm(size: 9.5, weight: .bold)).kerning(0.6)
             .foregroundStyle(tone)
             .lineLimit(1).fixedSize()
             .padding(.horizontal, 5).padding(.vertical, 2)
-            .overlay(RoundedRectangle(cornerRadius: 4).stroke(tone.opacity(0.7), lineWidth: 1))
+            .overlay(Rounded(4).stroke(tone.opacity(0.7), lineWidth: 1))
     }
 }
 
@@ -41,14 +41,14 @@ struct WhereRow: View {
         Button(action: action) {
             HStack(alignment: .center, spacing: 14) {
                 Image(systemName: symbol).font(.system(size: 19, weight: .medium))
-                    .foregroundStyle(Theme.amber).frame(width: 28).accessibilityHidden(true)
+                    .foregroundStyle(Theme.accentText).frame(width: 28).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 8) {
-                        Text(title).font(.system(size: 16, weight: .bold)).foregroundStyle(Theme.text)
+                        Text(title).font(.dpm(size: 16, weight: .bold)).foregroundStyle(Theme.text)
                             .lineLimit(1).truncationMode(.middle)
                         if !tag.isEmpty { Tag(text: tag) }
                     }
-                    Text(detail).font(.system(size: 12.5)).foregroundStyle(Theme.muted)
+                    Text(detail).font(.dpm(size: 12.5)).foregroundStyle(Theme.muted)
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -57,7 +57,7 @@ struct WhereRow: View {
                     ProgressView().controlSize(.small)
                 } else {
                     if !meta.isEmpty {
-                        Text(meta).font(.system(size: 12, weight: .medium)).foregroundStyle(Theme.muted)
+                        Text(meta).font(.dpm(size: 12, weight: .medium)).foregroundStyle(Theme.muted)
                             .lineLimit(1).fixedSize()
                     }
                     if next {
@@ -140,7 +140,7 @@ struct WhereQuestion: View {
                         model.answerWhere(chosen)
                     }
                 }
-                Text(t("where.footer")).font(.system(size: 12.5)).foregroundStyle(Theme.muted)
+                Text(t("where.footer")).font(.dpm(size: 12.5)).foregroundStyle(Theme.muted)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -168,16 +168,16 @@ struct PickScreen: View {
                             .foregroundStyle(Theme.muted).accessibilityHidden(true)
                         TextField("", text: $model.projectSearch,
                                   prompt: Text(t("pick.search")).foregroundStyle(Theme.borderStrong))
-                            .textFieldStyle(.plain).font(.system(size: 14))
+                            .textFieldStyle(.plain).font(.dpm(size: 14))
                             .accessibilityLabel(t("pick.search"))
                     }
                     .padding(.horizontal, 12).padding(.vertical, 9)
-                    .background(Theme.panel, in: RoundedRectangle(cornerRadius: 10))
-                    .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.border, lineWidth: 1))
+                    .background(Theme.panel, in: Rounded(14))
+                    .overlay(Rounded(14).stroke(Theme.border, lineWidth: 1))
                     if shown.isEmpty {
                         Text(model.projects.isEmpty ? t("pick.none", ["drive": model.driveName])
                                                     : t("pick.no_match"))
-                            .font(.system(size: 13)).foregroundStyle(Theme.muted)
+                            .font(.dpm(size: 13)).foregroundStyle(Theme.muted)
                             .fixedSize(horizontal: false, vertical: true)
                             .padding(.vertical, 4)
                     } else {
@@ -201,11 +201,11 @@ struct PickScreen: View {
                             }
                             Text(t("pick.finder"))
                         }
-                        .font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.amber)
+                        .font(.dpm(size: 13, weight: .semibold)).foregroundStyle(Theme.accentText)
                     }
                     .buttonStyle(.plain)
                     if !model.note.isEmpty {
-                        Fact(text: model.note, tone: Theme.amber, size: 13)
+                        Fact(text: model.note, tone: Theme.warn, size: 13)
                     }
                     if !picked.isNull {
                         goesTo(picked)
@@ -237,10 +237,10 @@ struct PickScreen: View {
         } label: {
             HStack(spacing: 10) {
                 Image(systemName: "folder").font(.system(size: 15))
-                    .foregroundStyle(chosen ? Theme.amber : Theme.teal).frame(width: 22)
+                    .foregroundStyle(chosen ? Theme.accentText : Theme.teal).frame(width: 22)
                     .accessibilityHidden(true)
                 Text(readable(project["folder"].string))
-                    .font(.system(size: 14, weight: chosen ? .bold : .semibold))
+                    .font(.dpm(size: 14, weight: chosen ? .bold : .semibold))
                     .foregroundStyle(Theme.text)
                     .lineLimit(1).truncationMode(.middle)
                 if project["layout"].string == "other" {
@@ -248,7 +248,7 @@ struct PickScreen: View {
                 }
                 Spacer(minLength: 8)
                 Text(lastImport(project["last_import"].string))
-                    .font(.system(size: 12)).foregroundStyle(Theme.muted)
+                    .font(.dpm(size: 12)).foregroundStyle(Theme.muted)
                     .lineLimit(1).fixedSize()
             }
             .frame(height: 18)
@@ -286,8 +286,8 @@ struct PickScreen: View {
             }
             .padding(.horizontal, 14).padding(.vertical, 11)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Theme.panel, in: RoundedRectangle(cornerRadius: 12))
-            .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.border, lineWidth: 1))
+            .background(Theme.panel, in: Rounded(16))
+            .overlay(Rounded(16).stroke(Theme.border, lineWidth: 1))
             if project["layout"].string == "other" {
                 Fact(text: t("pick.other_note"), size: 12.5)
             }
@@ -307,10 +307,10 @@ struct CardTreeLine: View {
     var body: some View {
         HStack(spacing: 9) {
             Image(systemName: "folder").font(.system(size: strong ? 15 : 13.5))
-                .foregroundStyle(strong ? Theme.amber : Theme.teal).frame(width: 22)
+                .foregroundStyle(strong ? Theme.accentText : Theme.teal).frame(width: 22)
                 .accessibilityHidden(true)
             Text(name)
-                .font(.system(size: strong ? 14.5 : 13, weight: strong ? .bold : .medium,
+                .font(.dpm(size: strong ? 14.5 : 13, weight: strong ? .bold : .medium,
                               design: .monospaced))
                 .foregroundStyle(strong ? Theme.text : Theme.muted)
                 .lineLimit(1).truncationMode(.middle)
@@ -320,9 +320,9 @@ struct CardTreeLine: View {
                 HStack(spacing: 4) {
                     Image(systemName: "arrow.left").font(.system(size: 10, weight: .bold))
                         .accessibilityHidden(true)
-                    Text(count).font(.system(size: 12.5, weight: .semibold))
+                    Text(count).font(.dpm(size: 12.5, weight: .semibold))
                 }
-                .foregroundStyle(Theme.amber).lineLimit(1).fixedSize()
+                .foregroundStyle(Theme.accentText).lineLimit(1).fixedSize()
             }
         }
         .padding(.leading, Double(level) * 24)
@@ -344,13 +344,13 @@ struct ProjectRow: View {
         HStack(spacing: 10) {
             Button { model.openOnWorking(folder) } label: {
                 HStack(spacing: 11) {
-                    Image(systemName: "folder").font(.system(size: 17)).foregroundStyle(Theme.amber)
+                    Image(systemName: "folder").font(.system(size: 17)).foregroundStyle(Theme.accentText)
                         .frame(width: 24).accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(readable(folder)).font(.system(size: 13.5, weight: .semibold))
+                        Text(readable(folder)).font(.dpm(size: 13.5, weight: .semibold))
                             .foregroundStyle(Theme.text).lineLimit(1).truncationMode(.middle)
                         Text(counted(photos: row["photos"].int, videos: row["videos"].int) + " · " + when)
-                            .font(.system(size: 12)).foregroundStyle(Theme.muted).lineLimit(1)
+                            .font(.dpm(size: 12)).foregroundStyle(Theme.muted).lineLimit(1)
                     }
                     Spacer(minLength: 8)
                 }
@@ -367,11 +367,11 @@ struct ProjectRow: View {
                     }
                     Text(t("home.mark_done"))
                 }
-                .font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.text)
+                .font(.dpm(size: 12, weight: .semibold)).foregroundStyle(Theme.text)
                 .lineLimit(1).fixedSize()
                 .padding(.horizontal, 9).padding(.vertical, 5)
-                .background(Theme.panelRaised, in: RoundedRectangle(cornerRadius: 7))
-                .overlay(RoundedRectangle(cornerRadius: 7).stroke(Theme.border, lineWidth: 1))
+                .background(Theme.panelRaised, in: Rounded(10))
+                .overlay(Rounded(10).stroke(Theme.border, lineWidth: 1))
             }
             .buttonStyle(.plain)
             .help(t("home.mark_done.help"))
@@ -383,8 +383,8 @@ struct ProjectRow: View {
             .accessibilityLabel(t("common.open_finder"))
         }
         .padding(.horizontal, 11).padding(.vertical, 9)
-        .background(Theme.panel, in: RoundedRectangle(cornerRadius: 14))
-        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Theme.border, lineWidth: 1))
+        .background(Theme.panel, in: Rounded(20))
+        .overlay(Rounded(20).stroke(Theme.border, lineWidth: 1))
     }
 }
 
@@ -398,7 +398,7 @@ struct DoneToast: View {
                 Image(systemName: "checkmark.circle.fill").font(.system(size: 13))
                     .foregroundStyle(Theme.green).accessibilityHidden(true)
                 Text(t("home.project_done", ["folder": Words.whole(model.doneProject["name"].string)]))
-                    .font(.system(size: 13)).foregroundStyle(Theme.text)
+                    .font(.dpm(size: 13)).foregroundStyle(Theme.text)
                     .fixedSize(horizontal: false, vertical: true)
                 Rectangle().fill(Theme.border).frame(width: 1, height: 16)
                 Button { model.undoProjectDone() } label: {
@@ -406,14 +406,14 @@ struct DoneToast: View {
                         Image(systemName: "arrow.uturn.backward").accessibilityHidden(true)
                         Text(t("common.undo"))
                     }
-                    .font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.amber)
+                    .font(.dpm(size: 13, weight: .semibold)).foregroundStyle(Theme.accentText)
                     .fixedSize()
                 }
                 .buttonStyle(.plain)
             }
             .padding(.horizontal, 14).padding(.vertical, 9)
-            .background(Theme.panelRaised, in: RoundedRectangle(cornerRadius: 12))
-            .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.borderStrong, lineWidth: 1))
+            .background(Theme.panelRaised, in: Rounded(16))
+            .overlay(Rounded(16).stroke(Theme.borderStrong, lineWidth: 1))
         }
     }
 }

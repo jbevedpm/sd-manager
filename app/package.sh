@@ -1,16 +1,17 @@
 #!/bin/sh
-# Builds the PTL Muninn that anyone can download and open: the app with its own Python and
+# Builds the SD Manager that anyone can download and open: the app with its own Python and
 # ExifTool inside, for Apple Silicon and Intel, signed with the Developer ID of this Mac,
 # notarized by Apple, in a disk image to drag to Applications.
 #
 #   app/package.sh
 #
-# Makes build/dist/PTL Muninn.app and build/dist/PTL-Muninn-<version>.dmg (with its SHA-256
+# Makes build/dist/SD Manager.app and build/dist/SD-Manager-<version>.dmg (with its SHA-256
 # beside it). Nothing is published: app/publish.sh does that, when asked.
 #
 # Signing: the "Developer ID Application" certificate of this Mac's keychain, or the identity
 # named in MUNINN_SIGN_IDENTITY. With none, the app is signed for this Mac only and the disk
-# image is named ...-not-notarized.dmg, which app/publish.sh refuses.
+# image is named ...-not-notarized.dmg, which app/publish.sh refuses. In Spanish, step by
+# step, with what each Mac shows: docs/ENTREGA.md.
 #
 # Notarizing: the notarytool profile named in MUNINN_NOTARY_PROFILE (muninn-notary if not
 # given). It is made once, with an app-specific password of the Apple ID:
@@ -28,18 +29,18 @@ VERSION=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' ../engine/muninn/__init__.py)
 CACHE=build/cache
 STAGE=build/stage
 DIST=build/dist
-BASE="build/base/PTL Muninn.app"       # the window alone, made by build.sh
-APP="$DIST/PTL Muninn.app"
+BASE="build/base/SD Manager.app"       # the window alone, made by build.sh
+APP="$DIST/SD Manager.app"
 C="$APP/Contents"
 LIB="lib/python$PYTHON_MINOR"
-VOLUME="PTL Muninn"
+VOLUME="SD Manager"
 NOTARY="${MUNINN_NOTARY_PROFILE:-muninn-notary}"
 
 say() { printf '\n== %s\n' "$*"; }
 fail() { printf '\n!! %s\n' "$*" >&2; exit 1; }
 
 if pgrep -f "$C/MacOS/PTLMuninn" >/dev/null 2>&1; then
-    fail "The PTL Muninn of build/dist is open. Quit it, then run this again."
+    fail "The SD Manager of build/dist is open. Quit it, then run this again."
 fi
 if [ -e "/Volumes/$VOLUME" ]; then
     fail "A disk named \"$VOLUME\" is mounted. Eject it, then run this again."
@@ -67,7 +68,7 @@ fi
 say "Building the window"
 mkdir -p "$(dirname "$BASE")"
 # The app people download looks for updates and offers to move itself into Applications.
-MUNINN_UNIVERSAL=1 MUNINN_BUILD_NUMBER="$(git rev-list --count HEAD)" MUNINN_APP="$BASE" \
+MUNINN_UNIVERSAL=1 MUNINN_BUILD_NUMBER="$(git rev-list --count HEAD 2>/dev/null || echo 1)" MUNINN_APP="$BASE" \
     MUNINN_FEED_URL="$FEED_URL" MUNINN_UPDATE_KEY="$UPDATE_KEY" MUNINN_OFFER_MOVE=1 ./build.sh
 
 # ---- 2. Python and ExifTool, downloaded once and checked ----------------------------
@@ -138,6 +139,19 @@ ln -s "../../../../Frameworks/python-lib-dynload" "$C/Resources/python/$LIB/lib-
 ditto "$STAGE/exiftool" "$C/Resources/exiftool"
 cp packaging/THIRD-PARTY-NOTICES.txt "$C/Resources/"
 cp build/cache/sparkle/LICENSE "$C/Resources/Sparkle-LICENSE.txt"
+# GPL-3.0: whoever gets the app gets the source it was made from, in every copy of it. The
+# files as they are now, committed or not. Left out: the pictures of PTL Muninn's screens
+# and its icon, which build nothing.
+SOURCE="$PWD/$STAGE/SD-Manager-$VERSION-source.zip"
+(
+    cd ..
+    if git rev-parse --git-dir >/dev/null 2>&1; then git ls-files -co --exclude-standard
+    else find . -type f -not -path './app/build/*' -not -path './app/.build/*' | sed 's|^\./||'; fi \
+        | grep -v -e '^docs/screens/' -e '^branding/muninn-icon/' -e '__pycache__' \
+        | while IFS= read -r f; do if [ -f "$f" ]; then printf '%s\n' "$f"; fi; done \
+        | zip -q -X "$SOURCE" -@
+)
+cp "$SOURCE" "$C/Resources/"
 
 # The engine as the app starts it (EngineLocation.environment in EngineClient.swift).
 engine() {
@@ -158,20 +172,34 @@ assert tool == os.environ["EXPECT"], tool
 print("  engine", muninn.__version__, "on", platform.machine(), "with the ExifTool of the app")'
 engine "$C/MacOS/muninn-engine" -c "$CHECK"
 # Every piece of code holds its Apple Silicon and its Intel version: an Apple Silicon Mac
-# never needs Rosetta, which macOS 28 no longer has.
-for f in "$C/MacOS/"* "$C/Frameworks/python-lib-dynload/"*.so "$C/Frameworks/Sparkle.framework/Sparkle" \
-         "$C/Frameworks/Sparkle.framework/Autoupdate"; do
-    archs=" $(lipo -archs "$f") "
-    case "$archs" in *" arm64 "*) ;; *) archs="" ;; esac
-    case "$archs" in *" x86_64 "*) ;; *) fail "$(basename "$f") is not made for both kinds of Mac:$(lipo -archs "$f")" ;; esac
-done
-echo "  every piece of code made for Apple Silicon and Intel"
+# never needs Rosetta, which macOS 28 no longer has. Every file of the app is looked at, not
+# a list of names, so a piece added later is checked too.
+check_archs() {   # app
+    find "$1" -type f -exec file --no-pad -F '|' {} + | grep 'Mach-O' | grep -v '(for architecture' \
+        | sed 's/| .*//' > "$STAGE/code.txt"
+    [ -s "$STAGE/code.txt" ] || fail "No code was found in $1."
+    while IFS= read -r f; do
+        archs=" $(lipo -archs "$f") "
+        for arch in arm64 x86_64; do
+            case "$archs" in *" $arch "*) ;; *) fail "${f#"$1"/} has no $arch version, only:$archs" ;; esac
+        done
+    done < "$STAGE/code.txt"
+    echo "  $(wc -l < "$STAGE/code.txt" | tr -d ' ') pieces of code, all made for Apple Silicon and Intel"
+}
+check_archs "$APP"
 # MUNINN_TEST_INTEL=1 also runs the Intel half through Rosetta. macOS then warns that "PTL
 # Muninn" includes a component that will not open in macOS 28: that is the trial, not the app.
+# Better tried on an Intel Mac.
 if [ "${MUNINN_TEST_INTEL:-0}" = 1 ]; then
     engine arch -x86_64 "$C/MacOS/muninn-engine" -c "$CHECK"
 fi
 echo "  ExifTool $(engine "$C/Resources/exiftool/exiftool" -ver)"
+
+# The compiler leaves the paths of this Mac, with the name of its user, among what a debugger
+# reads. They are taken out, and nothing in the app may name the home folder it was made in.
+strip -S "$C/MacOS/PTLMuninn" "$C/MacOS/muninn-cards" 2>/dev/null
+if grep -rlF "$HOME/" "$APP" >&2; then fail "The files above name the home folder of this Mac."; fi
+echo "  nothing names the home folder of this Mac"
 
 # ---- 5. Signing, from the inside out -----------------------------------------------
 say "Signing${IDENTITY:+ as $IDENTITY}"
@@ -188,8 +216,8 @@ sign() {
     fi
 }
 sign "$C/Frameworks/python-lib-dynload/"*.so
-sign --identifier com.pierretlambert.muninn.engine "$C/MacOS/muninn-engine"
-sign --identifier com.pierretlambert.muninn.cards "$C/MacOS/muninn-cards"
+sign --identifier com.dpm.sdmanager.engine "$C/MacOS/muninn-engine"
+sign --identifier com.dpm.sdmanager.cards "$C/MacOS/muninn-cards"
 # Sparkle from the inside out, as its documentation says (its XPC services were left out).
 SPARKLE="$C/Frameworks/Sparkle.framework"
 sign "$SPARKLE/Versions/B/Autoupdate"
@@ -214,17 +242,17 @@ notarize() {   # file to send
 if [ "$NOTARIZE" = 1 ]; then
     xcrun notarytool history --keychain-profile "$NOTARY" >/dev/null 2>&1 \
         || fail "No notarytool profile \"$NOTARY\" on this Mac. See the top of this script."
-    ditto -c -k --keepParent "$APP" "$STAGE/PTL Muninn.zip"
-    notarize "$STAGE/PTL Muninn.zip"
+    ditto -c -k --keepParent "$APP" "$STAGE/SD Manager.zip"
+    notarize "$STAGE/SD Manager.zip"
     xcrun stapler staple "$APP"
 fi
 
 # ---- 6. The disk image --------------------------------------------------------------
 say "Making the disk image"
-if [ "$NOTARIZE" = 1 ]; then DMG="$DIST/PTL-Muninn-$VERSION.dmg"; else DMG="$DIST/PTL-Muninn-$VERSION-not-notarized.dmg"; fi
+if [ "$NOTARIZE" = 1 ]; then DMG="$DIST/SD-Manager-$VERSION.dmg"; else DMG="$DIST/SD-Manager-$VERSION-not-notarized.dmg"; fi
 SRC="$STAGE/dmg"
 mkdir -p "$SRC/.background" "$STAGE/picture"
-ditto "$APP" "$SRC/PTL Muninn.app"
+ditto "$APP" "$SRC/SD Manager.app"
 ln -s /Applications "$SRC/Applications"
 "$BASE/Contents/MacOS/PTLMuninn" --dmg-background "$STAGE/picture" >/dev/null
 tiffutil -cathidpicheck "$STAGE/picture/dmg-background.png" "$STAGE/picture/dmg-background@2x.png" \
@@ -254,7 +282,7 @@ tell application "Finder"
         set label position of viewOptions to bottom
         set shows icon preview of viewOptions to false
         set background picture of viewOptions to file ".background:background.tiff"
-        set position of item "PTL Muninn.app" of container window to {170, 215}
+        set position of item "SD Manager.app" of container window to {170, 215}
         set position of item "Applications" of container window to {490, 215}
         close
         open
@@ -319,7 +347,7 @@ if [ "$NOTARIZE" = 1 ]; then
         && echo "  Gatekeeper opens the disk image"
     xcrun stapler validate -q "$DMG" && echo "  notarization ticket stapled"
 else
-    echo "  not notarized: macOS will refuse to open it on another Mac"
+    echo "  not notarized: another Mac blocks it until it is allowed in Privacy & Security (docs/ENTREGA.md)"
 fi
 ( cd "$DIST" && shasum -a 256 "$(basename "$DMG")" > "$(basename "$DMG").sha256" )
 echo

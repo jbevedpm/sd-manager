@@ -530,6 +530,13 @@ cancelled: what was compared so far is kept, and the answer is the error
 `mark_left_out` `{scan_id, rels}` → `{marked}`. Records that you do not want
 these files, so they stop blocking the card.
 
+`state` says it in one word (decision 61): `red` when a file of the card has no verified copy
+on the working drive, `yellow` when every file has one there but not on the backup drive,
+`green` when every file has both. `missing` lists every file that keeps the card from being
+safe, `[{rel, code}]`, with no limit. The codes are those of `why`; `working_gone` is a file
+that was copied and is not seen on the working drive now (checked with
+`import.working_copy_now`).
+
 ### After the cull
 
 `reconcile` → `{checked, moved, cleared, missing, back}`. Finds the working
@@ -645,6 +652,37 @@ import into that folder brings it back, counting only what that import brings.
 The plan's `summary.into` is `projects`' description of the folder it goes
 into. Safe to format keeps its rule: every photo and clip of the card has a
 checked copy on the working drive, wherever it landed, and on the backup drive.
+
+### Importing for a job
+
+With `import.ask_job` (decision 60; off unless a profile turns it on), a clean import
+needs a client and a job before it can run. `plan` then gives the need
+`{"type": "job", clients: [{name, acronym}], days: [{day, photos, videos}], undated: {photos, videos}, date, recent}`:
+the days the new files were taken, the date offered, and the last jobs. It is answered with
+`options.job`:
+
+`{client, name, date, acronym?}`
+
+- `client` is a client of the settings. With `acronym`, it is one typed for this job only:
+  nothing is added to the settings. To keep it, the window adds it to `clients` with
+  `set_settings` before it plans.
+- `date` (`YYYY-MM-DD`) decides the year and month folder. The day each file was taken
+  decides its own photo or video folder.
+
+An answer that cannot be used is refused with the code `config` and a `ui_reason`:
+`job_client`, `job_acronym`, `job_acronym_taken`, `job_name` or `job_date`. The plan's
+`summary.job` is `{client, acronym, name, date, folder, exists}`.
+
+`job_folder` `{job, days, undated}` → `{job, exists, folders: [{path, kind, files, new}], problem}`
+
+What the import would make of a job while it is typed. `days` and `undated` are the need's: `undated` counts what
+comes from a camera whose clock was not set (a date before 2010), filed under the job's date. An answer that
+is not complete is not an error: `job` is null and `problem` holds the `ui_reason` above.
+It writes nothing.
+
+With `import.ask_job`, `overview` also has `jobs`
+`[{client, acronym, name, date, folder, last, here}]`, the last ones first; `here` says the
+folder is on the working drive now.
 
 ### The inbox, with no card
 

@@ -1,8 +1,0 @@
-/* What macOS shows under its question when Muninn first opens a card, a folder in
-   Documents, Desktop or Downloads, or a network drive (decision 59). One sentence each. */
-
-"NSRemovableVolumesUsageDescription" = "Muninn はメモリーカードを読み込み、写真とビデオをドライブにコピーします。";
-"NSDocumentsFolderUsageDescription" = "Muninn は「書類」内の選んだフォルダに写真とビデオをコピーし、すでにある内容を読み込みます。";
-"NSDesktopFolderUsageDescription" = "Muninn は「デスクトップ」上の選んだフォルダに写真とビデオをコピーし、すでにある内容を読み込みます。";
-"NSDownloadsFolderUsageDescription" = "Muninn は「ダウンロード」内の選んだフォルダに写真とビデオをコピーし、すでにある内容を読み込みます。";
-"NSNetworkVolumesUsageDescription" = "Muninn は選んだネットワークドライブに写真とビデオをコピーし、すでにある内容を読み込みます。";

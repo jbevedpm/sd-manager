@@ -30,8 +30,17 @@ struct ProjectWord: Equatable {
     var example = ""
 }
 
+/// A client of the settings: its folder's name, and the acronym its photo and video
+/// folders begin with (decision 60).
+struct ClientDraft: Equatable, Identifiable {
+    let id = UUID()
+    var name = ""
+    var acronym = ""
+}
+
 /// What the settings screen lets a person change, before it is saved.
 struct SettingsDraft: Equatable {
+    var clients: [ClientDraft] = []
     var working = DriveChoice()
     /// The second drive, which gets a copy of each card. Empty: none.
     var backup = DriveChoice()
@@ -83,6 +92,9 @@ struct SettingsDraft: Equatable {
     init() {}
 
     init(_ settings: JSONValue) {
+        clients = settings["clients"].array.map {
+            ClientDraft(name: $0["name"].string, acronym: $0["acronym"].string)
+        }
         working = DriveChoice(settings["working_drive"])
         backup = DriveChoice(settings["backup_drive"])
         let wanted = settings["import"]["backup_card"].string
@@ -131,7 +143,7 @@ struct SettingsDraft: Equatable {
 final class AppModel: ObservableObject {
     enum Screen: Equatable {
         case starting, move, welcome, settings
-        case noCard, clear, project, pick, reading, card, question, running, comparing, done, stopped
+        case noCard, clear, project, pick, reading, job, card, question, running, comparing, done, stopped
         case failure
     }
 
@@ -217,6 +229,21 @@ final class AppModel: ObservableObject {
     /// "Where should this card go?": the answer chosen, "" for the main inbox or a
     /// project folder (a path inside the working drive). The engine says which to offer.
     @Published var whereChoice = ""
+    // "What is this card from?" (decision 60): the answers as they are typed, and what the
+    // engine makes of them (`job_folder`).
+    @Published var jobClient = ""               // a client of the settings, by name
+    @Published var jobNew = false               // a client typed here instead
+    @Published var jobNewName = ""
+    @Published var jobAcronym = ""
+    @Published var jobOnce = false              // for this job only: not added to the settings
+    @Published var jobName = ""
+    @Published var jobDate = ""
+    @Published var jobShown: JSONValue = .null
+    /// Every file that keeps the card from being formatted is listed.
+    @Published var missingOpen = false
+    var jobCard = ""                            // the card those answers are about
+    var jobTask: Task<Void, Never>?
+
     /// "Which project?": the project folders the engine found, the words searched for,
     /// and the one chosen, with where the card would go in it.
     @Published var projects: [JSONValue] = []
@@ -265,9 +292,9 @@ final class AppModel: ObservableObject {
     /// Trials and still pictures do not touch what the app remembers between two openings.
     var remember = true
     private var welcomeDone = UserDefaults.standard.bool(forKey: "welcomeSeen")
-    private var options: [String: Any] = [:]
+    var options: [String: Any] = [:]
     private var skipLearning = false            // "Skip" on the read-the-drive question
-    private var client: EngineClient?
+    private(set) var client: EngineClient?
     private var runRequest: Int?
     private var watcher: Task<Void, Never>?
     private var cardWatcher: Task<Void, Never>?
@@ -337,13 +364,20 @@ final class AppModel: ObservableObject {
     func refresh() async {
         guard let client else { return }
         do {
-            let hello = try await client.call("hello")
+            var hello = try await client.call("hello")
+            // A first start: the settings that come with the app.
+            if hello["profile"].string.isEmpty, !hello["problems"].array.isEmpty, seedsProfile {
+                _ = try await client.call("apply_profile", ["profile": Self.firstProfile])
+                hello = try await client.call("hello")
+            }
+            settings = try await client.call("get_settings")["settings"]
             dataDir = hello["data_dir"].string
             if !welcomeDone {
                 screen = .welcome
                 return
             }
-            if !hello["problems"].array.isEmpty {
+            // With jobs, the disk is chosen with each card: nothing to set up first.
+            if !hello["problems"].array.isEmpty && !asksJob {
                 // Not set up yet: one screen to choose the drives, with everything else
                 // already filled in.
                 try await loadSettings(client)
@@ -353,7 +387,6 @@ final class AppModel: ObservableObject {
                 screen = .settings
                 return
             }
-            settings = try await client.call("get_settings")["settings"]
             drives = try await client.call("drives")["drives"].array
             await lookForCard()
         } catch {
@@ -431,7 +464,7 @@ final class AppModel: ObservableObject {
     // ---- opening on a card ---------------------------------------------------------------
 
     private static var cardWatcher: SMAppService {
-        SMAppService.agent(plistName: "com.pierretlambert.muninn.cards.plist")
+        SMAppService.agent(plistName: "com.dpm.sdmanager.cards.plist")
     }
 
     func readOpensOnCard() {
@@ -458,7 +491,7 @@ final class AppModel: ObservableObject {
     /// The draft as a change to the settings. A backup drive left on "None" is sent
     /// empty: the engine then knows of no backup drive.
     private func patch() -> [String: Any] {
-        return [
+        var patch: [String: Any] = [
             "working_drive": draft.working.json,
             "backup_drive": draft.backup.json,
             "import": ["backup_card": draft.backupCard, "backup_layout": draft.backupLayout,
@@ -485,6 +518,10 @@ final class AppModel: ObservableObject {
                       "keep_clip_xml": draft.keepClipXML],
             "video_cameras": ["mode": draft.cameraFolders],
         ]
+        if asksJob {
+            patch["clients"] = draft.clients.map { ["name": $0.name, "acronym": $0.acronym] }
+        }
+        return patch
     }
 
     /// The draft changed: ask the engine, a moment later, what it would do with it.
@@ -516,7 +553,10 @@ final class AppModel: ObservableObject {
     /// A first setup goes straight on to the card, so its working drive has to be here.
     /// Later, a setup can be saved while the drive is away.
     var canSave: Bool {
-        !shown.isNull && shown["issues"].array.isEmpty && !(firstSetup && workingAway && !tour)
+        !shown.isNull && !shown["issues"].array.contains {
+            // With jobs, the disk can be chosen with the next card.
+            !(asksJob && $0["field"].string == "working_drive" && $0["code"].string == "missing")
+        } && !(firstSetup && workingAway && !tour)
     }
 
     /// The first screen of a first setup is done when the working drive is chosen and
@@ -541,7 +581,7 @@ final class AppModel: ObservableObject {
             self.firstSetup = false
             self.tour = false
             switch self.returnTo {
-            case .card, .question:
+            case .job, .card, .question:
                 self.options = [:]
                 self.mode = "clean_import"
                 try await self.showCard(client)
@@ -595,7 +635,7 @@ final class AppModel: ObservableObject {
 
     /// The screens that show a card at rest: what is on it, a question about it, what an
     /// import did. A run, a reading and a stop that waits for the card are not among them.
-    private static let cardScreens: [Screen] = [.card, .question, .pick, .done]
+    private static let cardScreens: [Screen] = [.job, .card, .question, .pick, .done]
 
     /// While a card is on screen, ask the engine now and then whether it is still in,
     /// and at once when the Mac says a drive went away.
@@ -906,7 +946,17 @@ final class AppModel: ObservableObject {
     }
 
     /// The first look at a card: what is new, or first the question about the drive.
-    private func showCard(_ client: EngineClient) async throws {
+    func showCard(_ client: EngineClient) async throws {
+        missingOpen = false
+        if asksJob {
+            try await loadDrives(client)
+            guard workingHere else {            // no disk yet: it is the first question
+                plan = .null; room = .null; safe = .null
+                beginJob()
+                screen = .job
+                return
+            }
+        }
         try await makePlan(client)
         drives = try await client.call("drives")["drives"].array
         var opts = options
@@ -914,6 +964,11 @@ final class AppModel: ObservableObject {
         // Only a help to choose: a card is shown without it.
         room = (try? await client.call("room", ["scan_id": scan["scan_id"].string, "options": opts])) ?? .null
         safe = try await client.call("safe_to_format", ["scan_id": scan["scan_id"].string])
+        if asksJob, cardHasNew, unfinishedRun.isNull {
+            beginJob()
+            screen = .job
+            return
+        }
         screen = need["type"].string == "learn_drive" ? .question : .card
     }
 
@@ -994,7 +1049,7 @@ final class AppModel: ObservableObject {
         request(tag) { client in try await self.goOn(client) }
     }
 
-    private func goOn(_ client: EngineClient) async throws {
+    func goOn(_ client: EngineClient) async throws {
         try await makePlan(client)
         if plan["ready"].bool {
             await run()
@@ -1403,7 +1458,7 @@ final class AppModel: ObservableObject {
 
     // ---- small helpers -------------------------------------------------------------
 
-    private func request(_ tag: String = "",
+    func request(_ tag: String = "",
                          _ work: @escaping @MainActor (EngineClient) async throws -> Void) {
         guard let client, !working else { return }
         working = true

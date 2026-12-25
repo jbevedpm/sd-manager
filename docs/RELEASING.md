@@ -1,5 +1,8 @@
 # Making the download
 
+> This is PTL Muninn's guide, kept for its details. For SD Manager, which does not update
+> itself, follow [ENTREGA.md](ENTREGA.md).
+
 How the PTL Muninn that anyone can download is made: one app that carries its own
 Python and ExifTool, signed with Pierre's Developer ID, notarized by Apple, in a
 disk image to drag to Applications, attached to a GitHub release with the feed
