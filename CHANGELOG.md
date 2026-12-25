@@ -3,6 +3,11 @@
 What changed in SD Manager, newest first. Up to 1.0.2, these are the changes of PTL Muninn,
 by Pierre T. Lambert, which it is made from.
 
+## SD Manager 1.0.3 (2026-12-25)
+
+- The credit and the license moved from the bottom of every screen to **About SD Manager**, with
+  links to the license and the source code.
+
 ## SD Manager 1.0.2 (2026-12-25)
 
 - **Each card is asked for its disk, client, job and date**, and goes to

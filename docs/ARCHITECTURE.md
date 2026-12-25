@@ -327,7 +327,8 @@ built from the engine's codes and counts.
 | `WelcomeRaven.swift` | the welcome's film (`WelcomeRavenFlight`): the raven of the logo leaves the card, lands on the drive, looks at you and blinks, flies back and is the rune again. The pose of each moment (`RavenPose`), the raven in parts cut from the logo's outline (`RavenRig`), and where the card, the drive and the arc are (`WelcomeStage`) |
 | `L10n.swift` | reads the sentences, picks the plural form, keeps the chosen language |
 | `Theme.swift` | the PTL dark palette, the button styles, how dates and sizes are written |
-| `MuninnApp.swift` | the app itself and its menu ("Check for Updates…"); quitting closes the engine's stdin, which ends it cleanly |
+| `About.swift` | the About panel: the version and the legal notice of the license (decision 68) |
+| `MuninnApp.swift` | the app itself and its menu (About, "Check for Updates…"); quitting closes the engine's stdin, which ends it cleanly |
 | `Updates.swift` | Sparkle's updater (`Updates`, started only in an app that has a feed and a key), the menu item, and the trials without a person (`--update-trial`) |
 | `Install.swift` | "Move Muninn to your Applications folder?" (`MoveScreen`) and the move itself (`Install`): the real place of the app, the copy, the Trash, the relaunch, the eject |
 | `../MuninnCards/main.swift` | the card watcher, a program of its own (`Contents/MacOS/muninn-cards`), below |

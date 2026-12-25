@@ -89,7 +89,8 @@ struct MuninnApp: App {
         .defaultSize(width: RootView.usual.width, height: RootView.usual.height)
         .commands {
             CommandGroup(replacing: .newItem) {}
-            CommandGroup(after: .appInfo) { CheckForUpdatesItem() }
+            // The credit and the license of the code are in About, and nowhere else.
+            CommandGroup(replacing: .appInfo) { AboutItem(); CheckForUpdatesItem() }
             // Help: the form to report a problem, filled with the version and the Mac.
             CommandGroup(replacing: .help) { ReportProblemItem() }
         }

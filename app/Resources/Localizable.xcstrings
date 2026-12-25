@@ -1,6 +1,92 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "about.license": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "License (GPL-3.0)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Licencia (GPL-3.0)"
+          }
+        }
+      }
+    },
+    "about.menu": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About SD Manager"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acerca de SD Manager"
+          }
+        }
+      }
+    },
+    "about.notice": {
+      "extractionState": "manual",
+      "comment": "The legal notice of the app, in its About panel. The license asks for it: keep the copyright, that it is modified, the license and that there is no warranty.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PTL Muninn, Copyright (C) 2026 Pierre T. Lambert. SD Manager is a modified version of that program. It is free software under the GNU GPL, version 3: you can share it and change it under that license. It comes with no warranty."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PTL Muninn, Copyright (C) 2026 Pierre T. Lambert. SD Manager es una versión modificada de ese programa. Es software libre con licencia GNU GPL, versión 3: podés compartirlo y modificarlo según esa licencia. No tiene garantía."
+          }
+        }
+      }
+    },
+    "about.original": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Original"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Original"
+          }
+        }
+      }
+    },
+    "about.source": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Source code"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Código fuente"
+          }
+        }
+      }
+    },
     "before.checked": {
       "extractionState": "manual",
       "localizations": {
@@ -1910,40 +1996,6 @@
                 }
               }
             }
-          }
-        }
-      }
-    },
-    "credit.made_by": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Based on PTL Muninn, by Pierre T. Lambert"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Basado en PTL Muninn, de Pierre T. Lambert"
-          }
-        }
-      }
-    },
-    "credit.original": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Original code (GPL-3.0)"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Código original (GPL-3.0)"
           }
         }
       }

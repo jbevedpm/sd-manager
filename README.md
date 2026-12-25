@@ -97,9 +97,6 @@ python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"
 
 Antes de cambiar código, leé [CLAUDE.md](CLAUDE.md).
 
-## Licencia y créditos
+## Licencia
 
-SD Manager es una versión modificada de [PTL Muninn](https://github.com/commandantp/PTL-Muninn), de
-Pierre T. Lambert, y conserva su licencia, [GPL-3.0](LICENSE). El código fuente viaja dentro de la
-app: ver [NOTICE.md](NOTICE.md). Las fechas se leen con [ExifTool](https://exiftool.org), de Phil
-Harvey. La tipografía es [Inter](https://rsms.me/inter/).
+[GPL-3.0](LICENSE). Versión modificada de PTL Muninn, © 2026 Pierre T. Lambert: ver [NOTICE.md](NOTICE.md).

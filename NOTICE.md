@@ -4,6 +4,8 @@ SD Manager is a modified version of **PTL Muninn**, by Pierre T. Lambert
 (https://github.com/commandantp/PTL-Muninn), changed from December 2026.
 What was changed is in `CHANGELOG.md`.
 
+Copyright (C) 2026 Pierre T. Lambert, for PTL Muninn.
+
 Both are free software under the **GNU General Public License, version 3**
 (`LICENSE`), without any warranty. Whoever receives the app is entitled to its
 complete source code, under the same license. It is inside the app: in Finder, right click

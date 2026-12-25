@@ -63,8 +63,7 @@ struct WelcomeScreen: View {
             .buttonStyle(PrimaryButton())
             .disabled(model.working)
             .keyboardShortcut(.defaultAction)
-
-            Credit(large: true).padding(.top, 18).padding(.bottom, 18)
+            .padding(.bottom, 36)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }

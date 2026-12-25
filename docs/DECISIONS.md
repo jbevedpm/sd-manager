@@ -1591,3 +1591,11 @@ Not tried: GoPro MAX, a RAF of the X100V, a real `.SRT`.
 - The examples, the pictures and the tests use made-up names.
 - **Nor who made it.** `package.sh` takes the paths of the Mac out of the window's code, and stops if
   any file of the app names its home folder.
+
+## 68. The credit is in About, not on every screen (2026-12-25)
+
+- **The screens name SD Manager only.** The line about the original program left the bottom of every
+  screen and the welcome.
+- **The legal notice stays, in two places**: About SD Manager, in the menu of the app, and `NOTICE.md`,
+  which also travels inside the app. Both give the copyright of the original author, say that this is a
+  modified version, and name the license. The GPL asks for it: do not remove them.

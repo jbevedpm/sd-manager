@@ -63,13 +63,11 @@ struct RootView: View {
                 MoveScreen(model: model)
                     .padding(.horizontal, 30)
                     .padding(.vertical, 12)
-                Credit().padding(.bottom, 5)
             } else {
                 Header(model: model)
                 content
                     .padding(.horizontal, 30)
-                    .padding(.bottom, 12)
-                Credit().padding(.bottom, 5)
+                    .padding(.bottom, 20)
             }
         }
         .id(words.language)         // a new language draws every sentence again
@@ -298,35 +296,6 @@ struct DrivePill: View {
         }
         .accessibilityElement(children: .combine)     // "GEKO 1-1, 1.24 TB free"
     }
-}
-
-/// Who made this, at the bottom of every screen.
-struct Credit: View {
-    var large = false
-    @Held private var over = false
-
-    var body: some View {
-        HStack(spacing: 7) {
-            Text(t("credit.made_by"))
-            Text("·")
-            Button { NSWorkspace.shared.open(Credits.original) } label: {
-                Text(t("credit.original")).underline(over)
-            }
-            .buttonStyle(.plain)
-            .onHover { over = $0 }
-        }
-        .font(.dpm(size: large ? 12.5 : 10))
-        .foregroundStyle(Theme.muted)
-        // Under the working screens it stays out of the way, emoji included, and comes
-        // forward when the pointer is on it.
-        .opacity(large || over ? 1 : 0.5)
-        .frame(maxWidth: .infinity)
-    }
-}
-
-enum Credits {
-    /// The program this one is made from (GPL-3.0).
-    static let original = URL(string: "https://github.com/commandantp/PTL-Muninn")!
 }
 
 /// The languages the window can speak. One that is not written yet is shown as coming.
